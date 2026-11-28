@@ -551,6 +551,7 @@
       const h = UI.vview.hits.find((h) => h.kind === 'npc' && inside(h)) || UI.vview.hits.find((h) => h.kind !== 'npc' && inside(h));
       AU.sfx('tap');
       if (h && h.kind === 'site') { toast('学校・図書館は建設予定地です（まだ使えません）'); return; }
+      if (h && h.kind === 'gate') { walkTo(Math.abs(UI.walker.x - 9) <= Math.abs(UI.walker.x - 10) ? 9 : 10, 0, 'up', trialGateTalk); return; }
       if (h && h.kind === 'statue') { walkTo(Math.abs(UI.walker.x - 9) <= Math.abs(UI.walker.x - 10) ? 9 : 10, 13, 'up', statueTalk); return; }
       if (h && (h.kind === 'kid' || h.kind === 'cat' || h.kind === 'wolf')) { approach(h.kind, h.id); return; }
       // ティウ本人：となりまで歩いて、冒険案内を開く（出発は桟橋・舟をタップ）
@@ -626,8 +627,15 @@
       const c = list.find((c) => c.y === ny && (c.walk ? nx >= c.walk[0] && nx <= c.walk[1] : c.x === nx));
       if (c) { creatureTalk(kind, c.id); return; }
     }
+    // 村の奥の遺跡：石段のいちばん上（扉の前）で上へ進もうとしたら、最後の試練の間（準備中）
+    if (ny < 0 && TS.Village.GATE && v.gate && TS.Village.GATE.door.includes(nx)) { trialGateTalk(); return; }
     if (nx < 0 || ny < 0 || nx >= TS.Village.MW || ny >= TS.Village.MH || v.solid[ny * TS.Village.MW + nx]) return;
     w.path = [{ x: nx, y: ny }]; tickWalker(performance.now());
+  }
+  /* 最後の試練の間（村の奥の遺跡の扉。2026年11月28日）：まだ用意していないので、案内だけ出して村に戻る（戦いや別の画面へは進まない） */
+  function trialGateTalk() {
+    AU.sfx('tap');
+    info('最後の試練の間', '<p>遺跡の奥で、青く光る扉が静かに閉じている。</p><p class="note">最後の試練の間は準備中です。</p>');
   }
   /* 村の子供・猫：となりのマスまで歩いて、そちらを向いて話す／調べる。お金・満腹度・探索のターンは変わらない */
   const KID_LINES = {

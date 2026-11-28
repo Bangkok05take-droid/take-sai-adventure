@@ -211,7 +211,9 @@
     rooms: { throneBg: 'assets/rooms/throne-room.webp', crack: 'assets/rooms/time-crack.png', goldCircle: 'assets/rooms/gold-circle.png',
       baranBg: 'assets/rooms/baran-room.webp', baranThrone: 'assets/rooms/baran-throne.png',
       // 竜魔神バランの部屋（隠しダンジョン35階。2026年11月17日、承認済みの1枚絵 1024×1536。assets/reference/dragonbaran-room-v1/。描き直し・切り取りはしない）
-      dragonbaranBg: 'assets/rooms/dragonbaran-room.webp' },
+      dragonbaranBg: 'assets/rooms/dragonbaran-room.webp',
+      // 村の奥の遺跡と「最後の試練の間」の扉（2026年11月28日、ZIP ayutthaya_trial_gate_assets_v2。1536×1024の1枚絵。描き直し・切り取りはしない。js/village.js の VL.GATE）
+      trialGate: 'assets/village/trial-gate.webp' },
     /* 技の演出の絵（assets/fx/）。描き直しはしない。
      *  kaiserPhoenix：大魔王バーンのカイザーフェニックス（下向きに飛ぶ火の鳥。tools/make-kaiser-phoenix.py で余白を切り、縮小）。
      *    攻撃の向きに合わせてゲームで回す。読み込めなければ今までの炎の帯の演出 */

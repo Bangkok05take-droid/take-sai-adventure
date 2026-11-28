@@ -67,6 +67,9 @@
         if (y === 25) c = 'f';
         // 赤い橋（村の発展「橋」）：素材の絵があるときは x3 の1列（橋の板の真ん中を歩く。欄干は通れない）。無ければ以前の2列
         if (lv.decor.bridge && y >= 22 && y <= 24 && (x === 3 || (x === 4 && !lv.bridgeArt))) c = 'r';
+        // 村の奥の遺跡の絵があるとき：0〜1行目は石段（x7〜12）だけ歩ける。2〜4行目は絵の石畳（歩ける）
+        if (lv.gateArt && y <= 1) c = x >= GATE.stairs[0] && x <= GATE.stairs[1] ? 's' : 't';
+        else if (lv.gateArt && y <= 4) c = 'p';
         row.push(c);
       }
       G.push(row);
@@ -74,6 +77,14 @@
     return G;
   }
   const WALK = { g: 0, p: 1, b: 1, w: 0, d: 1, s: 1, t: 0, r: 1, f: 1 };
+  /* 村の奥の遺跡（1枚絵。2026年11月28日）：絵の幅を村の幅（20マス＝640ドット）に合わせ、縦横比はそのまま（高さ約427ドット）。
+   * 絵の下の端を、村の5行目（レンガの道）の上の端（y=160）にそろえる。絵の上の約8マス分は地図の外（村の上へ）に出て、カメラで見られる。
+   *  絵の石畳（下の約3マス）＝村の2〜4行目：歩ける。中央の石段（絵の x500〜1040）＝0〜1行目の x7〜12：歩ける。石段の両わきの壁・草木は歩けない。
+   *  扉（絵の x680〜855・足元 y590）＝0行目の真上（x9〜10）。石段のいちばん上で上を向く／扉をタップすると「最後の試練の間」（準備中）。
+   *  当たり判定は絵の石畳の線からは作らない（この表のとおり） */
+  const GATE = VL.GATE = { img: 'trialGate', w: MW * T, h: MW * T * 1024 / 1536, stairs: [7, 12], door: [9, 10] };
+  GATE.top = 5 * T - GATE.h;   // 絵の上の端（マイナス＝村の地図の上）
+  const gateArt = () => !!(SP.art && SP.art.rooms && SP.art.rooms[GATE.img]);
 
   // ---------------- 地面を描く ----------------
   /* 街の床の模様（assets/village/ground/）：128×128 の画像を色の表にして、地図のドット座標で写す（世界に固定）。
@@ -798,7 +809,8 @@
   VL.build = function (lv) {
     lv = Object.assign({}, lv, { pierArt: hasArt('pier') && hasArt('boat') && hasArt('quay'),   // 港の素材の絵が使えるか
       ruinArt: ['tower', 'gate', 'banyan_wall', 'broken_wall'].every((n) => hasArt('ruin_' + n)),   // 遺跡の素材の絵が使えるか
-      bridgeArt: hasArt('deco_bridge') });   // 赤い橋の素材の絵が使えるか
+      bridgeArt: hasArt('deco_bridge'),   // 赤い橋の素材の絵が使えるか
+      gateArt: gateArt() });   // 村の奥の遺跡の1枚絵が使えるか（寺院・学校と図書館の建設予定地の代わり）
     const G = groundMap(lv), Lo = layout(lv);
     const solid = new Uint8Array(MW * MH);
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) solid[y * MW + x] = WALK[G[y][x]] ? 0 : 1;
@@ -807,10 +819,15 @@
     const add = (o, sortY) => { objs.push(Object.assign(o, { sortY: sortY !== undefined ? sortY : o.sortY !== undefined ? o.sortY : o.y + o.cv.height - 3 })); if (o.lights) lights.push(...o.lights); if (o.smoke) smoke.push(...o.smoke); if (o.steam) steam.push(...o.steam); };
     // 寺院と建設予定地
     // 寺院（丘の上の遺跡）：素材の絵があれば、石段の上の古い門と、その奥の2本の赤レンガの塔。読み込めなければ今までの寺院
-    if (!(lv.ruinArt && ruinsObjects(lv, add))) add(temple(lv));
-    block(7, 0, 6, 4);
-    add(site('school', [1, 1, 5, 3])); block(1, 1, 5, 3); labels.push(['学校（建設予定地）', 3.5 * T, 1 * T - 12]);
-    add(site('library', [14, 1, 5, 3])); block(14, 1, 5, 3); labels.push(['図書館（建設予定地）', 16.5 * T, 1 * T - 12]);
+    if (lv.gateArt) {
+      // 村の奥の遺跡の1枚絵（寺院・学校と図書館の建設予定地は置かない。看板・工事の枠も無し）。絵は地面の上・建物や人物の下に描く（js/render.js）
+      labels.push(['最後の試練の間（準備中）', (GATE.door[0] + 1) * T, GATE.top + GATE.h * 0.27]);
+    } else {
+      if (!(lv.ruinArt && ruinsObjects(lv, add))) add(temple(lv));
+      block(7, 0, 6, 4);
+      add(site('school', [1, 1, 5, 3])); block(1, 1, 5, 3); labels.push(['学校（建設予定地）', 3.5 * T, 1 * T - 12]);
+      add(site('library', [14, 1, 5, 3])); block(14, 1, 5, 3); labels.push(['図書館（建設予定地）', 16.5 * T, 1 * T - 12]);
+    }
     // 施設
     const kindOf = { smith: 'smith', museum: 'museum', shop: 'shop', storage: 'storage', develop: 'develop', diner: 'diner' };
     for (const f of Lo.fac) {
@@ -847,7 +864,8 @@
     // ヤシは白い花の広葉樹の絵に（幹の根元をマスの足元に。2マス幅の樹冠は左右に半マスずつはみ出す）
     const comTree = SP.art.village.com_tree;
     const palmArt = (x, y) => comTree && { img: comTree, x: x * T + 16 - comTree.width / 2, y: (y + 1) * T - 1 - comTree.height, w: comTree.width, h: comTree.height, sortY: (y + 1) * T - 1 };
-    for (const [k, x, y] of trees) { if (!WALK[G[y][x]] || G[y][x] === 'f') { add((k === 'round' && artProp('tree', x * T + 16, (y + 1) * T - 1)) || (k === 'palm' && palmArt(x, y)) || tree(k, x, y, lv.night)); solid[y * MW + x] = 1; } }
+    for (const [k, x, y] of trees) { if (lv.gateArt && y <= 4) continue;   // 村の奥の遺跡の絵の範囲には木を置かない
+      if (!WALK[G[y][x]] || G[y][x] === 'f') { add((k === 'round' && artProp('tree', x * T + 16, (y + 1) * T - 1)) || (k === 'palm' && palmArt(x, y)) || tree(k, x, y, lv.night)); solid[y * MW + x] = 1; } }
     // 小物：植木鉢・樽・灯り（道のわき）
     const props = new SP.Pix(MW * T, MH * T);
     const propAt = [];
@@ -957,7 +975,7 @@
     // 素材の木・像・ベンチの足元に、控えめな影（光は左上から。影は右下へ少しずらす）
     gg.fillStyle = 'rgba(30,20,40,0.2)';
     for (const o of objs) if (o.img) { const cx = o.x + o.w / 2 + 3, cy = o.sortY + 1; gg.beginPath(); gg.ellipse(cx, cy, o.w * 0.36, 4, 0, 0, Math.PI * 2); gg.fill(); }
-    return { ground: gcv, objs, solid, fac: Lo.fac, npcs, kids, cats, lights, smoke, steam, labels, statue: st.statueAt, yanai: !!lv.decor.yanai_statue, pickups, W: MW * T, H: MH * T };
+    return { ground: gcv, objs, solid, fac: Lo.fac, npcs, kids, cats, lights, smoke, steam, labels, statue: st.statueAt, yanai: !!lv.decor.yanai_statue, pickups, W: MW * T, H: MH * T, gate: lv.gateArt ? GATE : null };
   };
 
   /* 歩ける道をさがす（8方向。壁の角をななめに抜けない）。戻り値はマスの並び（出発点は含まない）。行けなければ null */

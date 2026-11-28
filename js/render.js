@@ -1013,12 +1013,20 @@
     // 1ドットの大きさは整数倍（にじませない）。横11マス・縦9マスほどが見える大きさ
     const k = Math.max(1, Math.floor(Math.min(W / 11, H / 9) / T));
     const wp = W8 ? RD.walkerPos(W8, now) : { x: VLm.START.x, y: VLm.START.y };
-    const mapW = vc.W * k, mapH = vc.H * k;
-    const cxw = (wp.x + 0.5) * T * k, cyw = (wp.y + 0.5) * T * k;
+    // 村の奥の遺跡の1枚絵（vc.gate）：地図の上に絵の分（約8マス）だけ広げて、カメラで上まで見られるようにする（地図の座標・当たりは今までどおり）
+    const top = vc.gate ? Math.round(-vc.gate.top * k) : 0;
+    const mapW = vc.W * k, mapH = vc.H * k + top;
+    const cxw = (wp.x + 0.5) * T * k, cyw = (wp.y + 0.5) * T * k + top;
     const ox = mapW <= W ? Math.round((W - mapW) / 2) : Math.round(Math.min(0, Math.max(W - mapW, W / 2 - cxw)));
-    const oy = mapH <= H ? Math.round((H - mapH) / 2) : Math.round(Math.min(0, Math.max(H - mapH, H * 0.55 - cyw)));
+    const oy = (mapH <= H ? Math.round((H - mapH) / 2) : Math.round(Math.min(0, Math.max(H - mapH, H * 0.55 - cyw)))) + top;
     g.fillStyle = '#4a7a34'; g.fillRect(0, 0, W, H);
-    g.drawImage(vc.ground, ox, oy, mapW, mapH);
+    g.drawImage(vc.ground, ox, oy, vc.W * k, vc.H * k);
+    if (vc.gate) {   // 地面の上・建物や人物の下。縦横比はそのまま（村の幅に合わせて拡大・縮小だけ）
+      const gi = SP.art.rooms[vc.gate.img];
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(gi, ox, oy + vc.gate.top * k, vc.gate.w * k, vc.gate.h * k);
+      g.imageSmoothingEnabled = false;
+    }
     // 水面のきらめき
     g.fillStyle = 'rgba(230,250,255,0.7)';
     for (let i = 0; i < 26; i++) {
@@ -1139,8 +1147,11 @@
     for (const n of near) rect(n.id, (n.x + 0.5) * T - n.w / 2, (n.y + 1) * T - n.h, n.w, n.h, n.kind);
     for (const f of vc.fac) { const up = f.dock ? 0 : 30; rect(f.id, f.fp[0] * T, f.fp[1] * T - up, f.fp[2] * T, f.fp[3] * T + up, 'fac'); }   // 船着き場は桟橋と舟だけ（岸の道は含めない）
     if (vc.yanai) rect('statue', 9 * T, 11 * T - 60, 2 * T, 2 * T + 60, 'statue');   // マスターヤナイの像は、建てたあとだけ話しかけられる
-    rect('site', 1 * T, 1 * T - 10, 5 * T, 3 * T + 10, 'site'); rect('site', 14 * T, 1 * T - 10, 5 * T, 3 * T + 10, 'site');
-    return { hits, tile: (cx, cy) => ({ x: Math.floor((cx * cw - ox) / (T * k)), y: Math.floor((cy * cw - oy) / (T * k)) }), fac: vc.fac, solid: vc.solid, pickups: vc.pickups || [] };
+    if (vc.gate) {   // 最後の試練の間の扉（扉の絵の範囲と、石段のいちばん上）
+      const G8 = vc.gate, dx = G8.w * 680 / 1536, dw = G8.w * 175 / 1536, dt = G8.top + G8.h * 300 / 1024;
+      rect('gate', dx, dt, dw, -dt + T, 'gate');
+    } else { rect('site', 1 * T, 1 * T - 10, 5 * T, 3 * T + 10, 'site'); rect('site', 14 * T, 1 * T - 10, 5 * T, 3 * T + 10, 'site'); }
+    return { hits, tile: (cx, cy) => ({ x: Math.floor((cx * cw - ox) / (T * k)), y: Math.floor((cy * cw - oy) / (T * k)) }), fac: vc.fac, solid: vc.solid, pickups: vc.pickups || [], gate: vc.gate };
   };
   /* 猫の今の姿勢と位置（時間だけで決める。タイマーを使わないので、村の画面を離れたり裏に回ったりすると止まる）。
    * 黒猫：座る（4秒）→ 右へ歩く（1.6秒）→ 座る（4秒）→ 左へ歩く。茶白：ふだんは座り、ときどき丸くなって眠る。三毛：眠る */
