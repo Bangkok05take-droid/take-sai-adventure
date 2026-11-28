@@ -284,7 +284,8 @@
     },
     /* ボスの専用ポーズ（96×96・足の裏 y=92。待機の絵と同じ置き方）。truevearn.stance：天地魔闘の構え（tools/make-truevearn-fx.py が待機の絵と高さ・足元をそろえて作る） */
     // dragonbaran：竜魔神バラン（3倍の細かさ）。doruora：ドルオーラの構え、sword：ギガブレイクの溜め（剣を頭上に）、dash：突進・斬撃（128×128 の枠・足の裏 y=124。右向き）
-    bossPoses: { truevearn: { stance: 'assets/bosses/truevearn-stance.png' },
+    bossPoses: { truevearn: { stance: 'assets/bosses/truevearn-stance.png',
+        side: 'assets/bosses/truevearn-side.png', back: 'assets/bosses/truevearn-back.png' },   // 変身中の向き（2026年11月28日）：横向き（左向き。右へは反転）・後ろ向き
       // dashDown・dashUp：上下への突進（正面・背面）、sweep：ギガブレイクのなぎ払い（左向き。右へは反転）。ZIP baran_giga_break_extra_poses（どれも 128×128 の枠）
       dragonbaran: { doruora: 'assets/bosses/dragonbaran-doruora.png', sword: 'assets/bosses/dragonbaran-sword.png', dash: 'assets/bosses/dragonbaran-dash.png',
         dashDown: 'assets/bosses/dragonbaran-dash-down.png', dashUp: 'assets/bosses/dragonbaran-dash-up.png', sweep: 'assets/bosses/dragonbaran-sweep.png',

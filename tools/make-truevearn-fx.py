@@ -30,3 +30,18 @@ bb = body.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()   # �
 assert ox + bb[0] >= 0 and oy + bb[1] >= 0 and ox + bb[2] <= idle.width and oy + bb[3] <= idle.height, '枠からはみ出す'
 cv.save(os.path.join(ROOT, 'assets/bosses/truevearn-stance.png'), optimize=True)
 print('stance', body.size, 'at', (ox, oy), 'bbox', cv.getchannel('A').getbbox())
+# 変身（真大魔王バーン）の向きの絵（2026年11月28日にいただいた絵。assets/reference/truevearn-form-dirs-v1/）
+#  side：横向き（左向き。右へはゲームで反転）、back：後ろ向き。枠は通常の絵と同じ 96×96
+#  角のてっぺん〜靴底の高さを通常の絵（66px）とそろえる（縦横同じ倍率）。靴底を y91、体の幅の中央を x48 に置く。縮小は最近傍
+for nm in ('side', 'back'):
+    src = Image.open(os.path.join(ROOT, 'assets/reference/truevearn-form-dirs-v1/' + nm + '.png')).convert('RGBA')
+    bb = src.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
+    src = src.crop(bb)
+    k = 66 / src.height
+    body = src.resize((round(src.width * k), 66), Image.NEAREST)
+    cv = Image.new('RGBA', idle.size, (0, 0, 0, 0))
+    ox, oy = round(48 - body.width / 2), 92 - body.height
+    assert ox >= 0 and ox + body.width <= idle.width, nm + ' はみ出す'
+    cv.alpha_composite(body, (ox, oy))
+    cv.save(os.path.join(ROOT, 'assets/bosses/truevearn-' + nm + '.png'), optimize=True)
+    print(nm, body.size, 'at', (ox, oy))
