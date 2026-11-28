@@ -4278,11 +4278,11 @@ test('最後の試練の間（2026年11月28日）：真大魔王バーンと竜
   // 保存・読み込み直しても試練の間のまま
   const L = SV.deserialize(SV.serialize(W)); assert(L.run.trial && L.run.map.bg === 'TRIAL_ROOM');
 });
-test('変身（2026年11月28日）：最後の試練の間に勝つと使える。ダンジョンの中で たけ→大魔王バーン→竜魔神バラン→たけ（ターンは進まない）。バーンの姿では敵が襲ってこない、バランの姿では逃げる。ボスは今までどおり', () => {
+test('変身（2026年11月28日）：最後の試練の間に勝つと使える。ダンジョンの中で たけ→真大魔王バーン→竜魔神バラン→たけ（ターンは進まない）。バーンの姿では敵が襲ってこない、バランの姿では逃げる。ボスは今までどおり', () => {
   const S = newRun(6161); bigRoomFloor(S); const run = S.run, p = run.player; p.hp = p.maxhp = 999; run.enemies = [];
   const t0 = run.turn; G.act(S, { type: 'form' }); assert(!run.form && run.turn === t0, 'locked before the trial');
   S.village.story.trialCleared = true;
-  G.act(S, { type: 'form' }); eq(run.form, 'vearn'); eq(run.turn, t0, 'no turn');
+  G.act(S, { type: 'form' }); eq(run.form, 'truevearn'); eq(run.turn, t0, 'no turn');
   const e = G.makeEnemy(run, 'golem', p.x + 1, p.y); e.hp = e.maxhp = 999; run.enemies.push(e); G.updateVision(run);
   for (let i = 0; i < 12; i++) G.act(S, { type: 'wait' });
   eq(p.hp, 999, 'peace: never attacked'); assert(!e.charge);
@@ -4292,7 +4292,7 @@ test('変身（2026年11月28日）：最後の試練の間に勝つと使える
   assert(Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > d0, 'fear: flees'); eq(p.hp, 999);
   G.act(S, { type: 'form' }); assert(!run.form, 'back to take');
   // ボスは変身の影響を受けない
-  const B = toBossFloor(1, 1402); B.village.story.trialCleared = true; G.act(B, { type: 'form' }); eq(B.run.form, 'vearn');
+  const B = toBossFloor(1, 1402); B.village.story.trialCleared = true; G.act(B, { type: 'form' }); eq(B.run.form, 'truevearn');
   const b = B.run.enemies.find((o) => o.boss); const A = B.run.bossFight; B.run.player.x = A.x + (A.w >> 1); B.run.player.y = A.y + A.h - 2; G.updateVision(B.run); G.checkBossRoom(B, []); G.finishBossIntro(B);
   const ph = B.run.player.hp; B.run.player.x = b.x; B.run.player.y = b.y + 1; G.updateVision(B.run); for (let i = 0; i < 8; i++) G.act(B, { type: 'wait' });
   assert(B.run.player.hp < ph || b.charge || B.run.log.some((l) => l.includes(D.ENEMIES[b.type].name)), 'boss still fights');

@@ -22,7 +22,10 @@
   <meta name="twitter:image" content="https://bangkok05take-droid.github.io/take-sai-adventure/og-image.jpg">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=202611281654">
+  <!-- 変身の隠しコマンドの名前の字体（2026年11月28日。読み込めなければ太字のゴシック） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=202611281704">
 </head>
 <body>
   <div id="app">
@@ -116,6 +119,8 @@
           <button id="b-wait" class="act">足踏み</button>
           <button id="b-items" class="act">道具</button>
           <button id="b-menu" class="act">メニュー</button>
+          <!-- 変身の隠しコマンド：向き変更中に「メニュー」で、上の4つのボタンの場所に出る（ほかの2つの姿） -->
+          <div id="form-picker" hidden></div>
         </div>
       </div>
     </section>
@@ -124,21 +129,21 @@
     <div id="flash"></div>
   </div>
 
-  <script src="js/data.js?v=202611281654"></script>
-  <script src="js/story.js?v=202611281654"></script>
-  <script src="js/rng.js?v=202611281654"></script>
-  <script src="js/dungeon.js?v=202611281654"></script>
-  <script src="js/game.js?v=202611281654"></script>
-  <script src="js/bossai.js?v=202611281654"></script>
-  <script src="js/save.js?v=202611281654"></script>
-  <script src="js/assets.js?v=202611281654"></script>
-  <script src="js/sprites.js?v=202611281654"></script>
-  <script src="js/tiles.js?v=202611281654"></script>
-  <script src="js/village.js?v=202611281654"></script>
-  <script src="js/audio.js?v=202611281654"></script>
-  <script src="js/music.js?v=202611281654"></script>
-  <script src="js/fx.js?v=202611281654"></script>
-  <script src="js/render.js?v=202611281654"></script>
-  <script src="js/ui.js?v=202611281654"></script>
+  <script src="js/data.js?v=202611281704"></script>
+  <script src="js/story.js?v=202611281704"></script>
+  <script src="js/rng.js?v=202611281704"></script>
+  <script src="js/dungeon.js?v=202611281704"></script>
+  <script src="js/game.js?v=202611281704"></script>
+  <script src="js/bossai.js?v=202611281704"></script>
+  <script src="js/save.js?v=202611281704"></script>
+  <script src="js/assets.js?v=202611281704"></script>
+  <script src="js/sprites.js?v=202611281704"></script>
+  <script src="js/tiles.js?v=202611281704"></script>
+  <script src="js/village.js?v=202611281704"></script>
+  <script src="js/audio.js?v=202611281704"></script>
+  <script src="js/music.js?v=202611281704"></script>
+  <script src="js/fx.js?v=202611281704"></script>
+  <script src="js/render.js?v=202611281704"></script>
+  <script src="js/ui.js?v=202611281704"></script>
 </body>
 </html>

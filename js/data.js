@@ -139,12 +139,13 @@
    *  部屋：33階の決戦場と同じ正方形の広間（15×15、x9〜23・y1〜15）。絵（1024×1536）の 62px を1マスにして、広間の左上を絵の (47,600) に合わせる
    *   ＝床の金の2つの輪が (12,3)・(20,3)（2体の立つ所）。たけは広間の下 (16,12) から上向き。床（階）の数は33（階の決まりを使うための目安。画面には出さない） */
   D.TRIAL = { floor: 33, bosses: [['truevearn', 12, 3], ['dragonbaran', 20, 3]], start: { x: 16, y: 12 }, name: '最後の試練の間', title: 'ゲームマスター', reward: 'trial_medal' };
-  /* 変身（2026年11月28日。最後の試練の間に初めて勝つと使える）：ダンジョンの中だけ。向き変更をオンにして「足元」で たけ → 大魔王バーン → 竜魔神バラン → たけ。
+  /* 変身（2026年11月28日。最後の試練の間に初めて勝つと使える）：ダンジョンの中だけ。隠しコマンド（向き変更中に「メニュー」）で、たけ・真大魔王バーン・竜魔神バランから選ぶ。
    * 見た目はそのボスの絵（主人公の絵の代わり。当たり判定・強さ・操作は同じ）。効果はボス以外の敵に：
-   *  peace（大魔王バーン）：敵が襲ってこない（近づいて攻撃しない・技を使わない。うろうろするだけ）。fear（竜魔神バラン）：敵が逃げていく。
+   *  peace（真大魔王バーン）：敵が襲ってこない（近づいて攻撃しない・技を使わない。うろうろするだけ）。fear（竜魔神バラン）：敵が逃げていく。
    *  レア敵メタルキングは今までどおり（近づくと逃げる・離れると魔法）。たけから攻撃すれば、いつもどおり戦える */
-  D.FORMS = { take: { name: '{take}' }, vearn: { name: '大魔王バーン', sprite: 'vearn', effect: 'peace' }, dragonbaran: { name: '竜魔神バラン', sprite: 'dragonbaran', effect: 'fear' } };
-  D.FORM_ORDER = ['take', 'vearn', 'dragonbaran'];
+  // 11月28日：切り替えは隠しコマンド（向き変更中に「メニュー」→ ほかの2つの姿から選ぶ）。大魔王の姿は真大魔王バーンの絵
+  D.FORMS = { take: { name: '勇者{take}', cls: 'hero' }, truevearn: { name: '真大魔王バーン', sprite: 'truevearn', effect: 'peace', cls: 'vearn' }, dragonbaran: { name: '竜魔神バラン', sprite: 'dragonbaran', effect: 'fear', cls: 'baran' } };
+  D.FORM_ORDER = ['take', 'truevearn', 'dragonbaran'];
   D.TRIAL_ROOM = roomPreview('trialRoomBg', 930, 47, 600, 1536, null);
   D.BOSS_ROOM_PREVIEW = {};   // プレビューのときだけ { truevearn: 'TRUEVEARN_ROOM_PREVIEW' } など（確認の道具が切り替える）
   /* 通常ダンジョンの地域の背景の絵（ZIP dungeon_7themes_art_v1）を使う地域。{ brick: true } のように。

@@ -1,5 +1,5 @@
 // 変身（2026年11月28日）の確認：node tools/form-check.js [出力フォルダ]（既定 docs/forms/）。幅390
-// 試練に勝つ前は変わらない → 勝ったあと：「攻撃」長押しで向き変更 →「足元」で たけ→大魔王バーン→竜魔神バラン→たけ。ターンは進まない
+// 試練に勝つ前はふつうのメニュー → 勝ったあと：「攻撃」長押しで向き変更 →「メニュー」で ほかの2つの姿（選ぶと変身・閉じるで戻る）。ターンは進まない
 const { chromium } = (() => { try { return require('playwright'); } catch (e) { return require('/opt/node22/lib/node_modules/playwright'); } })();
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(ROOT, 'docs', 'forms');
@@ -22,12 +22,25 @@ let ok = 0, ng = 0; const chk = (c, m) => { if (c) ok++; else ng++; console.log(
     const fu = () => p.evaluate(() => document.querySelector('#b-face').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 31 })));
     await fd(); await p.waitForTimeout(550); await fu(); await p.waitForTimeout(150);   // 長押し：向き変更
     const t0 = await p.evaluate(() => TS.UI.S.run.turn);
-    const forms = [];
-    for (let i = 0; i < 3; i++) { await p.tap('#b-foot'); await p.waitForTimeout(500); forms.push(await p.evaluate(() => TS.UI.S.run.form || 'take'));
-      if (cleared && i < 2) await p.screenshot({ path: path.join(OUT, `form_${i + 1}.jpg`), quality: 85 }); }
-    const t1 = await p.evaluate(() => TS.UI.S.run.turn);
-    if (!cleared) chk(forms.join() === 'take,take,take', '試練に勝つ前は変身しない ' + forms);
-    else chk(forms.join() === 'vearn,dragonbaran,take' && t1 === t0, '向き変更中に足元で 大魔王バーン→竜魔神バラン→たけ（ターンは進まない） ' + forms);
+    await p.tap('#b-menu'); await p.waitForTimeout(400);
+    const pk = await p.evaluate(() => ({ open: !document.getElementById('form-picker').hidden, opts: [...document.querySelectorAll('#form-picker .form-opt')].map((b) => b.dataset.form), menu: document.getElementById('b-menu').textContent, modal: TS.UI.modals.length }));
+    if (!cleared) { chk(!pk.open && pk.modal === 1, '試練に勝つ前は、ふつうのメニュー ' + JSON.stringify(pk)); await p.evaluate(() => { while (TS.UI.modals.length) TS.UI.modals[TS.UI.modals.length - 1].close(); }); continue; }
+    chk(pk.open && pk.opts.join() === 'truevearn,dragonbaran' && pk.menu === '閉じる' && !pk.modal, '向き変更中にメニュー：ほかの2つの姿・メニューは「閉じる」 ' + JSON.stringify(pk));
+    await p.waitForTimeout(300); await p.screenshot({ path: path.join(OUT, 'picker_take.jpg'), quality: 85 });
+    await p.tap('#form-picker [data-form="truevearn"]'); await p.waitForTimeout(600);
+    let st = await p.evaluate(() => ({ form: TS.UI.S.run.form, open: !document.getElementById('form-picker').hidden, menu: document.getElementById('b-menu').textContent, turn: TS.UI.S.run.turn }));
+    chk(st.form === 'truevearn' && !st.open && st.menu === 'メニュー' && st.turn === t0, '真大魔王バーンに変身（ターンは進まない） ' + JSON.stringify(st));
+    await p.screenshot({ path: path.join(OUT, 'form_vearn.jpg'), quality: 85 });
+    await fd(); await p.waitForTimeout(550); await fu(); await p.waitForTimeout(150); await p.tap('#b-menu'); await p.waitForTimeout(400);
+    const pk2 = await p.evaluate(() => [...document.querySelectorAll('#form-picker .form-opt')].map((b) => b.dataset.form + ':' + b.textContent).join());
+    chk(pk2.startsWith('take:勇者') && pk2.includes('dragonbaran'), 'バーンのときは 勇者と バラン ' + pk2);
+    await p.screenshot({ path: path.join(OUT, 'picker_vearn.jpg'), quality: 85 });
+    await p.tap('#form-picker [data-form="dragonbaran"]'); await p.waitForTimeout(600);
+    st = await p.evaluate(() => TS.UI.S.run.form); chk(st === 'dragonbaran', 'バランに変身'); await p.screenshot({ path: path.join(OUT, 'form_baran.jpg'), quality: 85 });
+    // 閉じる
+    await fd(); await p.waitForTimeout(550); await fu(); await p.waitForTimeout(150); await p.tap('#b-menu'); await p.waitForTimeout(300); await p.tap('#b-menu'); await p.waitForTimeout(300);
+    st = await p.evaluate(() => ({ open: !document.getElementById('form-picker').hidden, menu: document.getElementById('b-menu').textContent, form: TS.UI.S.run.form }));
+    chk(!st.open && st.menu === 'メニュー' && st.form === 'dragonbaran', '「閉じる」で何も変えずに戻る ' + JSON.stringify(st));
   }
   chk(!errs.length, 'エラーなし ' + errs.join(' / '));
   await b.close(); srv.close(); console.log(`\n${ok} OK / ${ng} NG`);

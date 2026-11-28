@@ -347,7 +347,7 @@
       '壁の角をはさんだ斜めには、移動も攻撃もできない（敵も同じ）。押しっぱなしで攻撃を繰り返すことはない。',
       '中央の「攻撃」：向いている方へ攻撃（敵がいなくても剣を振って1ターン）。敵の方へ方向ボタンを押しても攻撃できる。',
       '「攻撃」を長押し：向き変更のオン/オフ。オンの間は方向ボタンで向きだけ変わる（時間は進まない）。杖などはこの向きに使う。',
-      G.formsOpen(UI.S) ? '変身（最後の試練の間に勝ったあと）：ダンジョンの中で、向き変更をオンにして「足元」。{take}→大魔王バーン（敵が襲ってこない）→竜魔神バラン（敵が逃げる）→{take}。ボスには効かない。' : null,
+      G.formsOpen(UI.S) ? '変身（最後の試練の間に勝ったあと）：ダンジョンの中で、向き変更をオンにして「メニュー」。真大魔王バーン（敵が襲ってこない）・竜魔神バラン（敵が逃げる）・勇者{take}から選ぶ。ボスには効かない。' : null,
     ])}
     ${det('休息・足踏み・ダッシュ', [
       '足踏み：その場で1ターン待つ。',
@@ -1358,7 +1358,12 @@
     bindFaceButton();
     bindWaitButton();
     act('b-items', openItems);
-    act('b-menu', dungeonMenu);
+    act('b-menu', () => {
+      // 変身の隠しコマンド（最後の試練の間に勝ったあと）：向き変更中に「メニュー」で姿の選択。もう一度（閉じる）で戻る
+      if (UI.formPicker) { closeFormPicker(); return; }
+      if (UI.facing && G.formsOpen(UI.S)) { openFormPicker(); return; }
+      dungeonMenu();
+    });
     act('b-foot', footAction);
     act('b-dash', toggleDash);
     $('h-map').addEventListener('click', () => { cycleMap(); });
@@ -1507,8 +1512,23 @@
     toast(UI.S.settings.dash ? 'ダッシュ：オン' : 'ダッシュ：オフ');
     save();
   }
+  /* 変身の選び方：上の4つのボタン（足元・道具・ダッシュ・足踏み）の場所に、今の姿以外の2つを出す。「メニュー」は「閉じる」に。
+   * 選ぶと変身（ターンは進まない）して閉じ、向き変更も終える */
+  function openFormPicker() {
+    const run = UI.S.run; if (!run) return;
+    const cur = run.form || 'take', el = $('form-picker');
+    el.innerHTML = D.FORM_ORDER.filter((id) => id !== cur).map((id) => `<button class="form-opt ${D.FORMS[id].cls}" data-form="${id}"><span>${esc(D.FORMS[id].name)}</span></button>`).join('');
+    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.form; closeFormPicker(); if (UI.facing) toggleFacing(); doAct({ type: 'form', form: id }); }));
+    el.hidden = false; UI.formPicker = true; $('b-menu').textContent = '閉じる'; AU.sfx('tap');
+  }
+  function closeFormPicker() {
+    const el = $('form-picker'); if (el) { el.hidden = true; el.innerHTML = ''; }
+    UI.formPicker = false; $('b-menu').textContent = 'メニュー';
+  }
+  UI.closeFormPicker = closeFormPicker;
   function toggleFacing() {
     UI.facing = !UI.facing;
+    if (!UI.facing && UI.formPicker) closeFormPicker();
     stopHold();
     updateModeButtons();
     toast(UI.facing ? '向き変更：オン' : '向き変更：オフ');
@@ -2486,8 +2506,6 @@
   function footAction() {
     const run = UI.S.run;
     if (!run || UI.modals.length) return;
-    // 向き変更中に「足元」：変身（最後の試練の間に勝ったあと。ダンジョンの中だけ）。ターンは進まない
-    if (UI.facing && G.formsOpen(UI.S)) { doAct({ type: 'form' }); return; }
     if (G.onStairs(run)) return promptStairs();
     if (G.onCrack(run)) return promptCrack();
     if (G.onReturnPoint(run) || G.onPortal(run)) return promptReturnPoint();
