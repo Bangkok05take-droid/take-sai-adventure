@@ -1392,7 +1392,7 @@
       if (Object.values(o).every((l) => !Array.isArray(l) || l.every(Boolean)) && TS.Render && TS.Render.resetLayer) TS.Render.resetLayer(); })); } }
     for (const [k, poses] of Object.entries(A.bossPoses || {})) for (const [pose, src] of Object.entries(poses)) load(src, (img) => { const c = bossCanvas(k, img); (SP.art.bossPoses[k] = SP.art.bossPoses[k] || {})[pose] = c;
       // 反転した向き：dash（右向き）→ dashL（左向き）、sweep（左向き）→ sweepR（右向き）
-      const fl = { dash: 'dashL', sweep: 'sweepR' }[pose];
+      const fl = { dash: 'dashL', sweep: 'sweepR', side: 'sideR' }[pose];
       if (fl) { const f = flipCanvas(c); Object.assign(f, { art: true, logical: c.logical }); SP.art.bossPoses[k][fl] = f; } });
     // 通常の敵：横に並んだコマ（正方形）を分ける。1コマなら同じ絵を2回使う
     for (const [k, src] of Object.entries(A.enemies || {})) if (src) load(src, (img) => {

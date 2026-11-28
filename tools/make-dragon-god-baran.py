@@ -79,3 +79,9 @@ for sheet, names in SHEETS.items():
             ys = np.nonzero(a[:, int(c.width * 0.85):])[0]
             info = 'mouthY %.3f' % ((ys.min() + ys.max()) / 2 / c.height)
         print(n, c.size, info)
+# 変身（竜魔神バラン）の向きの絵（2026年11月28日にいただいた絵。04_form_dirs/）：枠・足元は待機と同じ（96×96・足の裏 y=92）
+#   side：横向き（左向き。右へはゲームで反転）。髪のてっぺん〜靴底（1430px）を待機（1137px）とそろえる
+#   back：後ろ向き。待機と同じ大きさの原画なので待機と同じ倍率
+F = SRC + '04_form_dirs/baran_'
+place(cut(Image.open(F + 'side.png').convert('RGBA')), K * 1137 / 1430, 96, 92, 'dragonbaran-side')
+place(cut(Image.open(F + 'back.png').convert('RGBA')), K, 96, 92, 'dragonbaran-back')

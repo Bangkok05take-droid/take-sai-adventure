@@ -710,7 +710,10 @@
       shadow(sx + ts / 2, sy + fly + ts * 0.92, ts * (fly ? 0.24 : 0.3));
       // 見本から作った絵（52×64、足元そろえ）は1マスより背が高いので、足元をマスの下端に合わせて描く
       // 変身中（D.FORMS）：そのボスの絵（今ある絵をそのまま。足元をマスの下端に）。判定・位置は同じ
-      const fmS = run.form && D.FORMS[run.form] && D.FORMS[run.form].sprite, fmImg = fmS && (SP.enemyFrames(fmS) || [])[0];
+      const fmS = run.form && D.FORMS[run.form] && D.FORMS[run.form].sprite;
+      // 向きの絵があればそれを使う（上＝後ろ向き、左右・斜め＝横向き。下は今までの正面の絵）
+      const fmD = fmS && G.DIRS[p.dir], fmPose = fmD ? (fmD[0] === 0 && fmD[1] < 0 ? 'back' : fmD[0] < 0 ? 'side' : fmD[0] > 0 ? 'sideR' : null) : null;
+      const fmImg = fmS && ((fmPose && SP.bossPose(fmS, fmPose)) || (SP.enemyFrames(fmS) || [])[0]);
       const drawP0 = fmImg ? () => {
         const dw = ts * (fmImg.logical || fmImg.width) / 32, ty = fmImg.footY ? sy + ts - k - dw * fmImg.footY / fmImg.height : sy + ts - dw;
         if (fmImg.logical) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; }
