@@ -639,7 +639,7 @@
     const T = D.TRIAL, names = T.bosses.map(([id]) => D.ENEMIES[id].name);
     if (!G.trialOpen(UI.S)) { info(T.name, '<p>遺跡の奥で、青く光る扉が静かに閉じている。</p><p class="note">' + esc(names.join('と')) + 'を、どちらも倒すと扉が開く。</p>'); return; }
     const st = UI.S.village.story, chk = G.canDepart(UI.S);
-    const html = `<p>扉の向こうで、<b>${esc(names.join('</b>と<b>'))}</b>が待っている。<b>2体と同時に</b>戦う。</p>
+    const html = `<p>扉の向こうで、<b>${names.map(esc).join('</b>と<b>')}</b>が待っている。<b>2体と同時に</b>戦う。</p>
       <p class="note">負けても、持ち物・お金・レベルは失わない（負けた時点のまま村へ帰る）。何度でも挑める。${st.trialCleared ? '（勝利 ' + st.trialWins + '回）' : '初めて勝つと、称号と記念の品。'}</p>`
       + (chk.ok ? '' : `<p class="warnbox">${esc(chk.msg)}</p>`);
     modal({ title: T.name, html, buttons: [{ label: 'やめる' }, { label: '扉を開ける', cls: 'primary', disabled: !chk.ok, onClick: () => { setTimeout(() => depart({ trial: true }), 0); } }] });
@@ -2202,7 +2202,7 @@
         }
         // メタルキングの逃走：光に包まれて消える（この階からいなくなる。経験値なし）
         case 'form': { const fm = e.form === 'take' ? null : D.FORMS[e.form]; RD.addFx({ t: 'smoke', x: p.x, y: p.y, dur: 520 }); AU.sfx('stairs');
-          toast(fm ? fm.name + 'に変身！' + (fm.effect === 'peace' ? '（敵が襲ってこない）' : '（敵が逃げていく）') : '元の姿に戻った'); break; }
+          toast(fm ? fm.name + 'に変身！' : '元の姿に戻った'); break; }   // 効果の説明は出さない（11月28日）
         case 'kingWarp': RD.addFx({ t: 'kingWarp', x: e.x, y: e.y, sprite: e.sprite, dur: 1200 }); AU.sfx('stairs'); toast('メタルキングは光に包まれて消えた…'); break;
         // メタルスライムが逃げた：逃走のコマ（見た目だけ）
         case 'eanim': { const en = run.enemies.find((q) => q.id === e.id); if (en) enemyActFx(en, e.kind, e.dx, UI.ENEMY_ACT.prep, UI.ENEMY_ACT.prep + UI.ENEMY_ACT.act); break; }
