@@ -551,7 +551,7 @@
       const h = UI.vview.hits.find((h) => h.kind === 'npc' && inside(h)) || UI.vview.hits.find((h) => h.kind !== 'npc' && inside(h));
       AU.sfx('tap');
       if (h && h.kind === 'site') { toast('学校・図書館は建設予定地です（まだ使えません）'); return; }
-      if (h && h.kind === 'gate') { walkTo(Math.abs(UI.walker.x - 9) <= Math.abs(UI.walker.x - 10) ? 9 : 10, 0, 'up', trialGateTalk); return; }
+      if (h && h.kind === 'gate') { walkTo(Math.abs(UI.walker.x - 9) <= Math.abs(UI.walker.x - 10) ? 9 : 10, TS.Village.GATE.doorRow, 'up', trialGateTalk); return; }
       if (h && h.kind === 'statue') { walkTo(Math.abs(UI.walker.x - 9) <= Math.abs(UI.walker.x - 10) ? 9 : 10, 13, 'up', statueTalk); return; }
       if (h && (h.kind === 'kid' || h.kind === 'cat' || h.kind === 'wolf')) { approach(h.kind, h.id); return; }
       // ティウ本人：となりまで歩いて、冒険案内を開く（出発は桟橋・舟をタップ）
@@ -628,7 +628,7 @@
       if (c) { creatureTalk(kind, c.id); return; }
     }
     // 村の奥の遺跡：石段のいちばん上（扉の前）で上へ進もうとしたら、最後の試練の間（準備中）
-    if (ny < 0 && TS.Village.GATE && v.gate && TS.Village.GATE.door.includes(nx)) { trialGateTalk(); return; }
+    if (v.gate && dy < 0 && w.y === TS.Village.GATE.doorRow && TS.Village.GATE.door.includes(nx)) { trialGateTalk(); return; }
     if (nx < 0 || ny < 0 || nx >= TS.Village.MW || ny >= TS.Village.MH || v.solid[ny * TS.Village.MW + nx]) return;
     w.path = [{ x: nx, y: ny }]; tickWalker(performance.now());
   }

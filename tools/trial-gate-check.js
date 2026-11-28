@@ -19,8 +19,8 @@ let ok = 0, ng = 0; const chk = (c, m) => { if (c) ok++; else ng++; console.log(
     await p.reload(); await p.waitForTimeout(700); await p.tap('#btn-continue'); await p.waitForTimeout(1800);
     await p.evaluate(() => { while (TS.UI.modals.length) TS.UI.modals[TS.UI.modals.length - 1].close(); });
     const v = await p.evaluate(() => { const vv = TS.UI.vview, VL = TS.Village, s = vv.solid, at = (x, y) => s[y * VL.MW + x];
-      return { gate: !!vv.gate, site: vv.hits.some((h) => h.kind === 'site'), gateHit: vv.hits.some((h) => h.kind === 'gate'), stairs: [7, 8, 9, 10, 11, 12].every((x) => !at(x, 0) && !at(x, 1)),
-        walls: [0, 3, 6, 13, 16, 19].every((x) => at(x, 0) && at(x, 1)), plaza: [0, 5, 9, 14, 19].every((x) => !at(x, 3)), funds: TS.UI.S.village.funds,
+      return { gate: !!vv.gate, site: vv.hits.some((h) => h.kind === 'site'), gateHit: vv.hits.some((h) => h.kind === 'gate'), stairs: [7, 8, 9, 10, 11, 12].every((x) => !at(x, 2) && !at(x, 3)) && !at(9, 1) && !at(10, 1) && at(9, 0),
+        walls: [0, 3, 6, 13, 16, 19].every((x) => at(x, 1) && at(x, 2) && at(x, 3)), plaza: [0, 5, 9, 14, 19].every((x) => !at(x, 4) && !at(x, 5)), funds: TS.UI.S.village.funds,
         facs: vv.hits.filter((h) => h.kind === 'fac').map((h) => h.id).sort().join() }; });
     chk(v.gate && !v.site && v.gateHit, `${w} 遺跡の絵・建設予定地なし・扉のタップ範囲 ${JSON.stringify(v)}`);
     chk(v.stairs && v.walls && v.plaza, `${w} 石段は歩ける・両わきの壁は歩けない・石畳は歩ける`);
@@ -29,7 +29,7 @@ let ok = 0, ng = 0; const chk = (c, m) => { if (c) ok++; else ng++; console.log(
     await p.evaluate(() => { const W = TS.UI.walker; W.x = 9; W.y = 6; W.path = []; });
     for (let i = 0; i < 9; i++) { await p.keyboard.press('ArrowUp'); await p.waitForTimeout(260); if (await p.$('.modal')) break; }
     const m = await p.evaluate(() => ({ title: (document.querySelector('.modal h2') || {}).textContent, pos: [TS.UI.walker.x, TS.UI.walker.y] }));
-    chk(m.title === '最後の試練の間' && m.pos[1] === 0, `${w} 石段を上がって扉の前で「最後の試練の間（準備中）」 ${JSON.stringify(m)}`);
+    chk(m.title === '最後の試練の間' && m.pos[1] === 1, `${w} 石段を上がって扉の前で「最後の試練の間（準備中）」 ${JSON.stringify(m)}`);
     if (w === 390) { await p.screenshot({ path: path.join(OUT, '2_gate_talk.jpg'), quality: 85 }); }
     await p.evaluate(() => { while (TS.UI.modals.length) TS.UI.modals[TS.UI.modals.length - 1].close(); });
     await p.waitForTimeout(300);

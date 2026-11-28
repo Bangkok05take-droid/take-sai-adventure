@@ -1024,7 +1024,8 @@
     if (vc.gate) {   // 地面の上・建物や人物の下。縦横比はそのまま（村の幅に合わせて拡大・縮小だけ）
       const gi = SP.art.rooms[vc.gate.img];
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-      g.drawImage(gi, ox, oy + vc.gate.top * k, vc.gate.w * k, vc.gate.h * k);
+      const G8 = vc.gate, dh = (G8.clipY - G8.top) * k, sh = gi.height * (G8.clipY - G8.top) / G8.h;   // 村の広場の行（clipY）から下は描かない
+      g.drawImage(gi, 0, 0, gi.width, sh, ox, oy + G8.top * k, G8.w * k, dh);
       g.imageSmoothingEnabled = false;
     }
     // 水面のきらめき
@@ -1149,7 +1150,7 @@
     if (vc.yanai) rect('statue', 9 * T, 11 * T - 60, 2 * T, 2 * T + 60, 'statue');   // マスターヤナイの像は、建てたあとだけ話しかけられる
     if (vc.gate) {   // 最後の試練の間の扉（扉の絵の範囲と、石段のいちばん上）
       const G8 = vc.gate, dx = G8.w * 680 / 1536, dw = G8.w * 175 / 1536, dt = G8.top + G8.h * 300 / 1024;
-      rect('gate', dx, dt, dw, -dt + T, 'gate');
+      rect('gate', dx, dt, dw, (G8.doorRow + 1) * T - dt, 'gate');
     } else { rect('site', 1 * T, 1 * T - 10, 5 * T, 3 * T + 10, 'site'); rect('site', 14 * T, 1 * T - 10, 5 * T, 3 * T + 10, 'site'); }
     return { hits, tile: (cx, cy) => ({ x: Math.floor((cx * cw - ox) / (T * k)), y: Math.floor((cy * cw - oy) / (T * k)) }), fac: vc.fac, solid: vc.solid, pickups: vc.pickups || [], gate: vc.gate };
   };
