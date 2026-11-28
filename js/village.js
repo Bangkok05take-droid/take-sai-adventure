@@ -825,7 +825,7 @@
     // 寺院（丘の上の遺跡）：素材の絵があれば、石段の上の古い門と、その奥の2本の赤レンガの塔。読み込めなければ今までの寺院
     if (lv.gateArt) {
       // 村の奥の遺跡の1枚絵（寺院・学校と図書館の建設予定地は置かない。看板・工事の枠も無し）。絵は地面の上・建物や人物の下に描く（js/render.js）
-      labels.push(['最後の試練の間（準備中）', (GATE.door[0] + 1) * T, GATE.top + GATE.h * 0.27]);
+      labels.push(['最後の試練の間', (GATE.door[0] + 1) * T, GATE.top + GATE.h * 0.27]);
     } else {
       if (!(lv.ruinArt && ruinsObjects(lv, add))) add(temple(lv));
       block(7, 0, 6, 4);
@@ -979,7 +979,9 @@
     // 素材の木・像・ベンチの足元に、控えめな影（光は左上から。影は右下へ少しずらす）
     gg.fillStyle = 'rgba(30,20,40,0.2)';
     for (const o of objs) if (o.img) { const cx = o.x + o.w / 2 + 3, cy = o.sortY + 1; gg.beginPath(); gg.ellipse(cx, cy, o.w * 0.36, 4, 0, 0, Math.PI * 2); gg.fill(); }
-    return { ground: gcv, objs, solid, fac: Lo.fac, npcs, kids, cats, lights, smoke, steam, labels, statue: st.statueAt, yanai: !!lv.decor.yanai_statue, pickups, W: MW * T, H: MH * T, gate: lv.gateArt ? GATE : null };
+    // 扉は、両方のボスを倒して開くまでは光っていない絵（無ければ光っている絵）
+    const gateImg = lv.gateOpen || !(SP.art.rooms && SP.art.rooms.trialGateOff) ? GATE.img : 'trialGateOff';
+    return { ground: gcv, objs, solid, fac: Lo.fac, npcs, kids, cats, lights, smoke, steam, labels, statue: st.statueAt, yanai: !!lv.decor.yanai_statue, pickups, W: MW * T, H: MH * T, gate: lv.gateArt ? Object.assign({}, GATE, { img: gateImg }) : null };
   };
 
   /* 歩ける道をさがす（8方向。壁の角をななめに抜けない）。戻り値はマスの並び（出発点は含まない）。行けなければ null */

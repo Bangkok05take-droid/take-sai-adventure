@@ -750,14 +750,16 @@
     // ボスのHP
     // ボス戦が始まってから（部屋に入るまでは出さない）
     const boss = (!run.bossFight || run.bossFight.engaged) && run.enemies.find((e) => e.boss && (G.isVisible(run, e.x, e.y) || (run.fog > 0 && e.awake) || (run.bossFight && run.bossFight.engaged)));
-    if (boss) {
-      const bw = W * 0.6, bx = (W - bw) / 2, by = H - 14 * dpr;
+    // 最後の試練の間（ボス2体）：それぞれのHPを左右に並べる
+    const bossBars = boss ? (run.trial ? run.enemies.filter((e) => e.boss) : [boss]) : [];
+    bossBars.forEach((bb, i) => {
+      const n = bossBars.length, bw = n > 1 ? W * 0.44 : W * 0.6, bx = n > 1 ? W * (i ? 0.53 : 0.03) : (W - bw) / 2, by = H - 14 * dpr;
       g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(bx - 2 * dpr, by - 16 * dpr, bw + 4 * dpr, 26 * dpr);
       g.fillStyle = '#fff'; g.font = `bold ${11 * dpr}px sans-serif`; g.textAlign = 'center';
-      g.fillText(D.ENEMIES[boss.type].name, W / 2, by - 4 * dpr); g.textAlign = 'left';
+      g.fillText(D.ENEMIES[bb.type].name, bx + bw / 2, by - 4 * dpr); g.textAlign = 'left';
       g.fillStyle = '#400'; g.fillRect(bx, by, bw, 6 * dpr);
-      g.fillStyle = '#ff6a3a'; g.fillRect(bx, by, bw * Math.max(0, boss.hp) / boss.maxhp, 6 * dpr);
-    }
+      g.fillStyle = '#ff6a3a'; g.fillRect(bx, by, bw * Math.max(0, bb.hp) / bb.maxhp, 6 * dpr);
+    });
     if (S.settings.minimap) drawMinimap(g, run, W, H, dpr, S.settings.minimap === 2);
   };
 
@@ -932,6 +934,7 @@
       diner: !!V.diner, museum: !!V.museum, decor: Object.assign({}, V.decor || {}),
       donated: Object.keys(V.donated || {}).length, cleared: !!V.cleared, legacy: !!V.legacyClear10,
       chapter: (V.story && V.story.chapter) || 1, ending: !!(V.story && V.story.endingDone), legacy30: !!V.legacyClear30,
+      gateOpen: !!(V.story && V.story.defeated && V.story.defeated.truevearn && V.story.defeated.dragonbaran),   // 最後の試練の間の扉が開いた（光る）
       pickups: TS.Game.villagePickups ? TS.Game.villagePickups(V) : [],   // 村で拾える品（拾うと消える）
     };
   };

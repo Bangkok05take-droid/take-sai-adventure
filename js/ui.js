@@ -635,7 +635,13 @@
   /* 最後の試練の間（村の奥の遺跡の扉。2026年11月28日）：まだ用意していないので、案内だけ出して村に戻る（戦いや別の画面へは進まない） */
   function trialGateTalk() {
     AU.sfx('tap');
-    info('最後の試練の間', '<p>遺跡の奥で、青く光る扉が静かに閉じている。</p><p class="note">最後の試練の間は準備中です。</p>');
+    const T = D.TRIAL, names = T.bosses.map(([id]) => D.ENEMIES[id].name);
+    if (!G.trialOpen(UI.S)) { info(T.name, '<p>遺跡の奥で、青く光る扉が静かに閉じている。</p><p class="note">' + esc(names.join('と')) + 'を、どちらも倒すと扉が開く。</p>'); return; }
+    const st = UI.S.village.story, chk = G.canDepart(UI.S);
+    const html = `<p>扉の向こうで、<b>${esc(names.join('</b>と<b>'))}</b>が待っている。<b>2体と同時に</b>戦う。</p>
+      <p class="note">負けても、持ち物・お金・レベルは失わない（負けた時点のまま村へ帰る）。何度でも挑める。${st.trialCleared ? '（勝利 ' + st.trialWins + '回）' : '初めて勝つと、称号と記念の品。'}</p>`
+      + (chk.ok ? '' : `<p class="warnbox">${esc(chk.msg)}</p>`);
+    modal({ title: T.name, html, buttons: [{ label: 'やめる' }, { label: '扉を開ける', cls: 'primary', disabled: !chk.ok, onClick: () => { setTimeout(() => depart({ trial: true }), 0); } }] });
   }
   /* 村の子供・猫：となりのマスまで歩いて、そちらを向いて話す／調べる。お金・満腹度・探索のターンは変わらない */
   const KID_LINES = {
@@ -1251,6 +1257,7 @@
     pushLog();
     const V = UI.S.village;
     const ch = UI.S.run.chapter;
+    if (UI.S.run.trial) { toast(D.TRIAL.name + '：' + D.TRIAL.bosses.map(([id]) => D.ENEMIES[id].name).join('と') + '！', 'danger'); return; }
     if (UI.S.run.rematch) { const b = UI.S.run.rematch.boss; toast('再戦：' + (b === 'vearn' ? '大魔王バーン' : D.ENEMIES[b].name) + '（地下' + G.maxFloor(UI.S.run) + '階）', 'danger'); return; }
     if (V.story.endingDone) talk([['sai', '大魔王はもういないけど、遺跡にはまだお宝が眠ってるよ。気をつけてね！'], ['take', 'いってきます！']]);
     else storyTalk('depart' + ch, D.STORY.depart[ch]);
@@ -2357,7 +2364,7 @@
     const run = UI.S.run;
     if (!run) return;
     const p = run.player;
-    $('h-floor').textContent = '地下' + run.floor + '階';
+    $('h-floor').textContent = run.trial ? D.TRIAL.name : '地下' + run.floor + '階';
     $('h-lv').textContent = 'Lv' + p.lvl;
     // 飛ぶ技が届くまでは、当たる前のHPを出す（UI.hpHold）
     const hpNow = UI.hpHold && performance.now() < UI.hpHold.until ? UI.hpHold.hp : p.hp;
@@ -2879,6 +2886,9 @@
         { label: '村へ戻る', onClick: () => { setTimeout(() => backToVillage(false), 0); } },
         { label: 'すぐ再挑戦', cls: 'primary', onClick: () => { setTimeout(() => backToVillage(true), 0); } },
       ] });
+    } else if (r.type === 'trialLose') {   // 最後の試練の間で負けた：持ち物はそのまま
+      modal({ title: D.TRIAL.name, html: `<div class="ending"><p class="big-t" style="color:#ff8a8a">{take}は力尽きた…</p></div><div class="okbox">試練の間では、持ち物・お金・レベルは失わない。負けた時点のまま村へ帰る。</div>`,
+        noClose: true, buttons: [{ label: '村へ戻る', cls: 'primary', onClick: () => { setTimeout(() => backToVillage(false), 0); } }] });
     } else {
       backToVillage(false);
     }
@@ -2901,7 +2911,7 @@
       return;
     }
     const mats = Object.entries(res.materials || {}).map(([id, n]) => D.ITEMS[id].name + '×' + n).join('、');
-    const html = `<div class="kv"><span>到達</span><span>地下${res.floor}階</span><span>持ち帰ったお金</span><span>${res.gold}G（村の資金へ）</span><span>持ち帰った道具</span><span>${res.items}個</span>${mats ? `<span>素材</span><span>${esc(mats)}（素材箱へ）</span>` : ''}</div>
+    const html = `<div class="kv"><span>到達</span><span>${res.trial ? D.TRIAL.name : '地下' + res.floor + '階'}</span><span>持ち帰ったお金</span><span>${res.gold}G（村の資金へ）</span><span>持ち帰った道具</span><span>${res.items}個</span>${mats ? `<span>素材</span><span>${esc(mats)}（素材箱へ）</span>` : ''}</div>
       <p class="note">お宝は{sai}の店で売るとお金になります。</p>`;
     const after = () => {
       if (showStoryPending()) return;

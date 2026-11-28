@@ -133,6 +133,13 @@
    * 縦横比はそのまま（拡大・縮小だけ）。当たり判定は地図のとおりで、絵の石畳の線からは作らない。床の外（絵の外）は背景色 */
   D.DRAGONBARAN_ROOM = roomPreview('dragonbaranBg', 780, 122, 330, 1536, null);
   D.BOSS_ROOM_ART = { dragonbaran: 'DRAGONBARAN_ROOM' };   // 本番で使う1枚絵のボス部屋（ボスID → 対応の名前）
+  /* 最後の試練の間（2026年11月28日）：村の奥の遺跡の扉から入る特別な部屋。真大魔王バーンと竜魔神バランの2体と同時に戦う（1対2）。
+   *  挑めるのは、真大魔王バーンと竜魔神バランをどちらも一度倒したあと。何度でも挑める。強さは本来のまま（合わせない）。
+   *  初めて勝つと称号（title）と記念の品（reward。部屋に出る）。勝つと帰還口。負けても持ち物・お金・レベルは失わない（負けた時点のまま村へ）。
+   *  部屋：33階の決戦場と同じ正方形の広間（15×15、x9〜23・y1〜15）。絵（1024×1536）の 62px を1マスにして、広間の左上を絵の (47,600) に合わせる
+   *   ＝床の金の2つの輪が (12,3)・(20,3)（2体の立つ所）。たけは広間の下 (16,12) から上向き。床（階）の数は33（階の決まりを使うための目安。画面には出さない） */
+  D.TRIAL = { floor: 33, bosses: [['truevearn', 12, 3], ['dragonbaran', 20, 3]], start: { x: 16, y: 12 }, name: '最後の試練の間', title: '試練を越えし者', reward: 'trial_medal' };
+  D.TRIAL_ROOM = roomPreview('trialRoomBg', 930, 47, 600, 1536, null);
   D.BOSS_ROOM_PREVIEW = {};   // プレビューのときだけ { truevearn: 'TRUEVEARN_ROOM_PREVIEW' } など（確認の道具が切り替える）
   /* 通常ダンジョンの地域の背景の絵（ZIP dungeon_7themes_art_v1）を使う地域。{ brick: true } のように。
    * 2026年10月21日：レンガの回廊（1〜3階）を本番に反映。10月22日：木の根の遺跡（4〜6階）・地下の遺跡（7〜14階）も反映（1マス幅の正面の壁は仮の絵）。
@@ -385,6 +392,9 @@
     // 2026年10月：展示室4番目の旧「獅子の守り石」（guardian_gem）→ クロコダインの涙。売れない（noSell。sell は以前の値を残しているだけ）
     croc_tear:     { name: 'クロコダインの涙', type: 'treasure', sell: 350, noSell: true, icon: 'gem', tint: 'crystal',
       desc: '獣王クロコダインの涙が固まったという、青緑の大きなしずく形の宝石。第1章の報酬。' },
+    // 最後の試練の間に初めて勝ったときの記念の品（2026年11月28日）。売れない・預けられる
+    trial_medal:   { name: '試練の勲章', type: 'treasure', sell: 0, noSell: true, icon: 'pendant', tint: 'gold',
+      desc: '最後の試練の間で、二体の強敵に打ち勝った証。村の誇り。' },
     amber_pendant: { name: '琥珀の首飾り', type: 'treasure', sell: 300, icon: 'pendant', depth: 11,
       desc: '地下の遺跡で見つかった琥珀の首飾り。' },
     bronze_bell:   { name: '古都の青銅鐘', type: 'treasure', sell: 420, icon: 'bell', depth: 16,

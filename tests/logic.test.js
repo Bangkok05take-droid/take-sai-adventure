@@ -4253,5 +4253,30 @@ test('旅商人の買い戻しにドラゴニックオーラの盾（2026年11�
   const b = has(); assert(b && b.price === 8000, JSON.stringify(b));
   V.storage.push(G.makeItem(S, 'dragonic_shield')); assert(!has(), 'not while holding');
 });
+test('最後の試練の間（2026年11月28日）：真大魔王バーンと竜魔神バランを両方倒すと開く。2体同時（本来の強さ）。負けても持ち物・お金・レベルそのまま。初勝利で称号と記念の品、2回目からは無し', () => {
+  const mk = () => { const S = G.newState(), V = S.village, st = V.story; st.chapter = 6; st.endingDone = true;
+    for (const k of ['croc', 'flame', 'kill', 'baran', 'mist', 'vearn', 'truevearn']) st.defeated[k] = true; V.bag.push(G.makeItem(S, 'herb'), G.makeItem(S, 'golden_sword')); return S; };
+  const A = mk(); assert(!G.trialOpen(A)); const r0 = G.depart(A, 1, { trial: true }); assert(!r0.ok && !A.run, 'closed before dragon baran'); eq(A.village.bag.length, 2);
+  // 負け：持ち物・お金・レベルはそのまま
+  const S = mk(); S.village.story.defeated.dragonbaran = true; S.village.keptLevel = { lvl: 30, exp: D.EXP_TABLE[30] };
+  assert(G.depart(S, 2, { trial: true }).ok); const run = S.run;
+  assert(run.trial && run.bossFight.engaged); eq(run.enemies.filter((e) => e.boss).map((e) => e.type + '@' + e.x + ',' + e.y).join(), 'truevearn@12,3,dragonbaran@20,3');
+  eq(run.enemies.find((e) => e.type === 'truevearn').maxhp, D.ENEMIES.truevearn.hp, 'full strength'); eq(run.enemies.find((e) => e.type === 'dragonbaran').maxhp, D.ENEMIES.dragonbaran.hp);
+  run.runGold = 77; G._H.damagePlayer(S, run.enemies[0], 99999, [], 'x');
+  assert(run.over && run.result.type === 'trialLose'); const fr = G.finishRun(S);
+  eq(S.village.bag.map((i) => i.id).sort().join(), 'golden_sword,herb'); eq(S.village.keptLevel.lvl, 30); assert(!S.run); eq(S.village.story.chapter, 6);
+  // 勝ち：1体目を倒しても続く → 2体目で勝ち・帰還口・初回だけ称号と勲章
+  const W = mk(); W.village.story.defeated.dragonbaran = true; assert(G.depart(W, 3, { trial: true }).ok);
+  const kill = (S2, type) => { const e = S2.run.enemies.find((o) => o.type === type); e.stance = 0; const ev = []; G._damageEnemy(S2, e, 999999, ev, 'x', 'enemy'); return ev; };
+  let ev = kill(W, 'truevearn'); assert(!W.run.portal && W.run.enemies.some((e) => e.boss), 'one left'); assert(!W.village.story.trialCleared);
+  ev = kill(W, 'dragonbaran'); assert(W.run.portal && ev.some((e) => e.t === 'trialWin' && e.first));
+  assert(W.village.story.trialCleared && W.village.story.trialWins === 1); eq(G.title(W.village), D.TRIAL.title);
+  assert(W.run.floorItems.some((f) => f.item && f.item.id === 'trial_medal'), 'medal');
+  W.run.player.x = W.run.portal.x; W.run.player.y = W.run.portal.y; G.act(W, { type: 'returnHome' }); const wr = G.finishRun(W); assert(wr.trial);
+  assert(G.depart(W, 4, { trial: true }).ok); kill(W, 'truevearn'); ev = kill(W, 'dragonbaran');
+  assert(ev.some((e) => e.t === 'trialWin' && !e.first) && !W.run.floorItems.some((f) => f.item && f.item.id === 'trial_medal'), 'no medal the second time'); eq(W.village.story.trialWins, 2);
+  // 保存・読み込み直しても試練の間のまま
+  const L = SV.deserialize(SV.serialize(W)); assert(L.run.trial && L.run.map.bg === 'TRIAL_ROOM');
+});
 console.log(`\n結果: ${passed} 成功 / ${failed} 失敗`);
 process.exit(failed ? 1 : 0);

@@ -290,6 +290,7 @@
     if (!chk.ok) return chk;
     const rm = opts && opts.rematch ? G.rematchList(S).find((b) => b.id === opts.rematch) : null;
     if (opts && opts.rematch && !(rm && rm.ok && G.rematchOpen(S))) return { ok: false, msg: 'そのボスとはまだ再戦できません。' };
+    if (opts && opts.trial && !G.trialOpen(S)) return { ok: false, msg: '最後の試練の間の扉は、まだ開かない。' };
     const deep = !!(opts && opts.deep && G.canDeepStart(S, rm ? rm.ch : null));
     const V = S.village;
     // 出発は「全部できる」か「何もしない」か（2026年11月20日）：途中で失敗したら、持ち物・料理・回数を元に戻して失敗を返す（荷物が消えないように）
@@ -321,6 +322,8 @@
       S.run.chapter = rm.ch;
       S.run.final = rm.id === 'vearn' ? { v: 3, stage: 'none', healed: false, cutsceneSeen: false, rescue: null, skip: { vearn: false, truevearn: false } } : null;
     }
+    // 最後の試練の間（D.TRIAL）：章・物語は進まない。負けても持ち物を失わない（die）
+    if (opts && opts.trial) { S.run.trial = true; S.run.chapter = D.FINAL_CHAPTER; S.run.final = null; }
     // 無事に帰還したときのレベル（D.KEEP_LEVEL。2026年11月3日・試験）：前回の探索で生きて帰っていれば、そのレベルと経験値から始める
     const kept = D.KEEP_LEVEL && V.keptLevel;
     if (kept && kept.lvl > 1) { const p = S.run.player; p.lvl = kept.lvl; p.exp = kept.exp || 0; p.maxhp = p.hp = G.maxHpFor(p.lvl, S.run); }
@@ -333,7 +336,7 @@
     }
     G.log(S.run, '{take}は遺跡へ出発した！' + (S.run.meal ? '（' + D.MEALS[S.run.meal].name + 'で元気いっぱい）' : ''));
     if (deep) G.log(S.run, '大魔王のローブの力で、' + G.DEEP_START + '階へ降り立った！');
-    enterFloor(S, deep ? G.DEEP_START : 1);
+    if (S.run.trial) enterTrialRoom(S); else enterFloor(S, deep ? G.DEEP_START : 1);
     if (!S.run.map || !S.run.player) throw new Error('階を作れませんでした');
     return { ok: true };
   }
@@ -343,6 +346,53 @@
     if (run.log.length > 40) run.log.splice(0, run.log.length - 40);
   };
 
+  /* ---------- 最後の試練の間（D.TRIAL） ---------- */
+  G.trialOpen = (S) => { const d = S.village.story.defeated; return !!(d.truevearn && d.dragonbaran); };
+  // 部屋を作って、すぐ戦い（登場ムービーなし。2体とも本来の強さ）
+  function enterTrialRoom(S) {
+    const run = S.run, T = D.TRIAL, p = run.player;
+    run.floor = T.floor;
+    const gen = DG.generate(T.floor, run.rng, { boss: true, arenaOnly: true });
+    run.map = gen.map; run.map.theme = 'arena_baran'; run.map.bg = 'TRIAL_ROOM';
+    run.hazards = []; run.fog = 0; run.sense = 0; p.half = 0;
+    run.stairs = null; run.returnPoint = null; run.crack = null; run.portal = null; run.revealed = true;
+    run.enemies = []; run.floorItems = [];
+    run.explored = new Array(run.map.w * run.map.h).fill(1);
+    p.x = T.start.x; p.y = T.start.y; p.dir = 'up';
+    const A = run.map.rooms[0];
+    run.bossFight = { x: A.x, y: A.y, w: A.w, h: A.h, engaged: false, intro: 'done' };
+    for (const [id, x, y] of T.bosses) { const b = makeEnemy(run, id, x, y); b.boss = true; run.enemies.push(b); }
+    G.updateVision(run);
+    G.log(run, T.name + '。' + T.bosses.map(([id]) => D.ENEMIES[id].name).join('と') + 'が待ち構えている！');
+    engageBoss(S, [], false);
+  }
+  // 試練の間のボスを倒した：もう1体が残っていれば続き。2体とも倒したら勝ち（初めてなら称号と記念の品）・帰還口
+  function trialBossDown(S, e, ev) {
+    const run = S.run, V = S.village, st = V.story, T = D.TRIAL;
+    V.bossKills[e.type] = (V.bossKills[e.type] || 0) + 1;
+    run.enemies = run.enemies.filter((o) => !(o.summoned && o.master === e.id));
+    const left = run.enemies.filter((o) => o.boss);
+    if (left.length) {
+      G.log(run, D.ENEMIES[e.type].name + 'を倒した！ 残るは' + left.map((o) => D.ENEMIES[o.type].name).join('と') + '！');
+      ev.push({ t: 'bossDown', boss: e.type, trialLeft: left.length });
+      return;
+    }
+    run.bossFight.won = true;
+    run.enemies = run.enemies.filter((o) => !o.clone && !o.summoned);
+    run.hazards = []; run.fog = 0; run.player.bound = 0;
+    st.trialWins = (st.trialWins || 0) + 1;
+    const center = G.arenaCenter(run, []);
+    run.portal = DG.same(center, run.player) ? DG.freeTile(run.map, run.rng, [run.player], run.map.rooms[0]) : center;
+    G.log(run, T.name + 'の試練を越えた！ 帰還口が開いた。');
+    if (st.trialWins === 1) {
+      st.trialCleared = true;
+      const taken = [run.player, run.portal];
+      const spot = DG.freeTile(run.map, run.rng, taken, run.map.rooms[0]);
+      if (spot) run.floorItems.push({ x: spot.x, y: spot.y, item: Object.assign(G.makeItem(S, T.reward), { bossReward: true }) });
+      G.log(run, '称号「' + T.title + '」を手に入れた！ 記念の「' + D.ITEMS[T.reward].name + '」が現れた。');
+    }
+    ev.push({ t: 'bossDown', boss: e.type }, { t: 'portal' }, { t: 'trialWin', first: st.trialWins === 1 });
+  }
   function enterFloor(S, floor) {
     const run = S.run, rng = run.rng;
     run.floor = floor;
@@ -1100,6 +1150,7 @@
    * 以前の版のボス（更新前から続く探索）：お宝と帰還口・階段（以前と同じ。宝珠は出ない）。 */
   function bossDefeated(S, e, ev) {
     const run = S.run, V = S.village, E = D.ENEMIES[e.type], st = V.story;
+    if (run.trial) { trialBossDown(S, e, ev); return; }   // 最後の試練の間（2体同時）
     V.bossKills[e.type] = (V.bossKills[e.type] || 0) + 1;
     // 再戦の勝ち（日記に残す）。大魔王バーンのセットは真大魔王バーンを倒したとき
     const rmb = run.rematch && run.rematch.boss;
@@ -1923,7 +1974,7 @@
     for (const b of bosses) { if (!afterIntro) b.hold = Math.max(b.hold || 0, 1); b.awake = true; }
     // 再戦：ボスの強さを、いまのたけ（攻撃力・防御・最大HP）に合わせる（D.REMATCH）
     if (run.rematch) for (const b of bosses) if (!b.rematchScaled) G.rematchScale(run, b);
-    const name = bosses.length ? D.ENEMIES[bosses[0].type].name : 'ボス';
+    const name = run.trial ? bosses.map((b) => D.ENEMIES[b.type].name).join('と') : bosses.length ? D.ENEMIES[bosses[0].type].name : 'ボス';
     G.log(run, name + 'との戦いが始まった！');
     ev.push({ t: 'bossStart', boss: bosses.length ? bosses[0].type : null });
   }
@@ -2480,6 +2531,8 @@
     }
     run.player.hp = 0;
     run.over = true;
+    // 最後の試練の間：負けても持ち物・お金・レベルは失わない（負けた時点のまま村へ。帰還と同じ扱い）
+    if (run.trial) { run.result = { type: 'trialLose', cause, floor: run.floor, gold: run.runGold, trial: true }; G.log(run, '{take}は力尽きた…。'); return true; }
     run.result = { type: 'dead', cause, floor: run.floor, lostGold: run.runGold, lostItems: run.bag.filter((i) => i.id !== 'return_scroll').length };
     G.log(run, '{take}は倒れてしまった…。');
     return true;
@@ -2504,6 +2557,7 @@
     const run = S.run, V = S.village;
     if (!run || !run.over) return null;
     const res = Object.assign({}, run.result);
+    res.trial = !!run.trial;   // 最後の試練の間から帰った
     /* ボスの報酬を床に残したまま終わった（持ち物がいっぱいで拾えなかった・拾う前に帰った・倒れた）：
      * 撃破は記録済みで二度と出ないので、倉庫へ届ける（倉庫がいっぱいでも届ける。村で一度だけ知らせる）。同じ品を二重には届けない */
     const left = (run.floorItems || []).filter((f) => f.item && f.item.bossReward).map((f) => f.item);
@@ -2548,7 +2602,7 @@
    * 支援金は rewardClaimed で1回だけ。進んだあと村で見せる会話は story.pending に残す（読み込み直しても失われない）。 */
   function applyStoryOnReturn(S, run, res) {
     const V = S.village, st = V.story, ch = G.chapterOf(run);
-    if (ch === 'legacy' || run.rematch) return;   // 再戦では章も物語も進めない
+    if (ch === 'legacy' || run.rematch || run.trial) return;   // 再戦・最後の試練の間では章も物語も進めない
     // 版2（35階で連戦）だけ：勝たずに帰ったら、大魔王バーンは倒していない扱いに戻す。版3では30階で倒したらそのまま
     if (run.final && !G.finalV3(run) && run.final.stage !== 'won') { st.finalStage = 'none'; st.defeated.vearn = st.defeated.vearn && st.endingDone; }
     const C = D.CHAPTERS[st.chapter];
@@ -2815,6 +2869,7 @@
     return { ok: true, msg: G.def(it).name + 'を寄贈した。お礼に' + thanks + 'G。', thanks, newTitle: after !== before ? after : null };
   };
   G.title = function (V) {
+    if (V.story && V.story.trialCleared) return D.TRIAL.title;   // 最後の試練の間に勝った称号が、いちばん上
     let t = null;
     for (const [n, name] of D.TITLES) if (G.donatedCount(V) >= n) t = name;
     return t;
