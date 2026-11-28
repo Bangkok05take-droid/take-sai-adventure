@@ -347,6 +347,7 @@
   };
 
   /* ---------- 最後の試練の間（D.TRIAL） ---------- */
+  G.formsOpen = (S) => !!(S.village.story && S.village.story.trialCleared);
   G.trialOpen = (S) => { const d = S.village.story.defeated; return !!(d.truevearn && d.dragonbaran); };
   // 部屋を作って、すぐ戦い（登場ムービーなし。2体とも本来の強さ）
   function enterTrialRoom(S) {
@@ -888,6 +889,14 @@
       case 'drop': consumed = dropItem(S, a.uid, ev); break;
       case 'throw': consumed = throwItem(S, a.uid, a.dir, ev, !!a.fromFloor); break;
       case 'face': if (DIRS[a.dir]) run.player.dir = a.dir; break;
+      case 'form': {   // 変身（ターンは進まない）。最後の試練の間に勝ったあと、ダンジョンの中だけ
+        if (!G.formsOpen(S)) break;
+        const order = D.FORM_ORDER, cur = run.form || 'take', next = a.form && order.includes(a.form) ? a.form : order[(order.indexOf(cur) + 1) % order.length];
+        run.form = next === 'take' ? null : next;
+        for (const e of run.enemies) if (!e.boss && run.form) e.charge = null;   // 予告していた技は取りやめ
+        G.log(run, next === 'take' ? '{take}は元の姿に戻った。' : '{take}は' + D.FORMS[next].name + 'の姿に変身した！');
+        ev.push({ t: 'form', form: next }); break;
+      }
       case 'attack': consumed = doAttack(S, DIRS[a.dir] ? a.dir : run.player.dir, ev); break;   // 攻撃ボタン：向いている方へ（敵がいなくても振る）
       case 'descend':
         // 30階：ティウの救援（倉庫との交換）が終わるまでは降りない
@@ -2024,6 +2033,13 @@
     // 大技のあとの隙
     if (e.rest > 0) { e.rest--; e.acts++; return; }
     e.acts++;
+    // 変身中（D.FORMS）：ボス・分身・メタルキング以外の敵は、大魔王バーンの姿なら襲ってこず（うろうろ）、竜魔神バランの姿なら逃げる
+    const FM = run.form && D.FORMS[run.form];
+    if (FM && FM.effect && !e.boss && !E.clone && E.ai !== 'king') {
+      e.charge = null; e.tx = e.ty = null;
+      if (FM.effect === 'fear' ? !stepAway(run, e) : true) randomStep(run, e);
+      return;
+    }
     const sees = G.isVisible(run, e.x, e.y); // 互いに見えている
     if (sees) { e.tx = p.x; e.ty = p.y; }
     if (e.charge) { resolveCharge(S, e, ev); return; }

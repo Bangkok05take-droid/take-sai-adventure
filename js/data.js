@@ -138,7 +138,13 @@
    *  初めて勝つと称号（title）と記念の品（reward。部屋に出る）。勝つと帰還口。負けても持ち物・お金・レベルは失わない（負けた時点のまま村へ）。
    *  部屋：33階の決戦場と同じ正方形の広間（15×15、x9〜23・y1〜15）。絵（1024×1536）の 62px を1マスにして、広間の左上を絵の (47,600) に合わせる
    *   ＝床の金の2つの輪が (12,3)・(20,3)（2体の立つ所）。たけは広間の下 (16,12) から上向き。床（階）の数は33（階の決まりを使うための目安。画面には出さない） */
-  D.TRIAL = { floor: 33, bosses: [['truevearn', 12, 3], ['dragonbaran', 20, 3]], start: { x: 16, y: 12 }, name: '最後の試練の間', title: '試練を越えし者', reward: 'trial_medal' };
+  D.TRIAL = { floor: 33, bosses: [['truevearn', 12, 3], ['dragonbaran', 20, 3]], start: { x: 16, y: 12 }, name: '最後の試練の間', title: 'ゲームマスター', reward: 'trial_medal' };
+  /* 変身（2026年11月28日。最後の試練の間に初めて勝つと使える）：ダンジョンの中だけ。向き変更をオンにして「足元」で たけ → 大魔王バーン → 竜魔神バラン → たけ。
+   * 見た目はそのボスの絵（主人公の絵の代わり。当たり判定・強さ・操作は同じ）。効果はボス以外の敵に：
+   *  peace（大魔王バーン）：敵が襲ってこない（近づいて攻撃しない・技を使わない。うろうろするだけ）。fear（竜魔神バラン）：敵が逃げていく。
+   *  レア敵メタルキングは今までどおり（近づくと逃げる・離れると魔法）。たけから攻撃すれば、いつもどおり戦える */
+  D.FORMS = { take: { name: '{take}' }, vearn: { name: '大魔王バーン', sprite: 'vearn', effect: 'peace' }, dragonbaran: { name: '竜魔神バラン', sprite: 'dragonbaran', effect: 'fear' } };
+  D.FORM_ORDER = ['take', 'vearn', 'dragonbaran'];
   D.TRIAL_ROOM = roomPreview('trialRoomBg', 930, 47, 600, 1536, null);
   D.BOSS_ROOM_PREVIEW = {};   // プレビューのときだけ { truevearn: 'TRUEVEARN_ROOM_PREVIEW' } など（確認の道具が切り替える）
   /* 通常ダンジョンの地域の背景の絵（ZIP dungeon_7themes_art_v1）を使う地域。{ brick: true } のように。
@@ -393,8 +399,8 @@
     croc_tear:     { name: 'クロコダインの涙', type: 'treasure', sell: 350, noSell: true, icon: 'gem', tint: 'crystal',
       desc: '獣王クロコダインの涙が固まったという、青緑の大きなしずく形の宝石。第1章の報酬。' },
     // 最後の試練の間に初めて勝ったときの記念の品（2026年11月28日）。売れない・預けられる
-    trial_medal:   { name: '試練の勲章', type: 'treasure', sell: 0, noSell: true, icon: 'pendant', tint: 'gold',
-      desc: '最後の試練の間で、二体の強敵に打ち勝った証。村の誇り。' },
+    trial_medal:   { name: '変身ベルトの勲章', type: 'treasure', sell: 0, noSell: true, icon: 'pendant', tint: 'gold',
+      desc: '最後の試練の間で、二体の強敵に打ち勝った証。ダンジョンの中で、大魔王バーン・竜魔神バランの姿に変身できるようになった。' },
     amber_pendant: { name: '琥珀の首飾り', type: 'treasure', sell: 300, icon: 'pendant', depth: 11,
       desc: '地下の遺跡で見つかった琥珀の首飾り。' },
     bronze_bell:   { name: '古都の青銅鐘', type: 'treasure', sell: 420, icon: 'bell', depth: 16,

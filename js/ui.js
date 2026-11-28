@@ -347,6 +347,7 @@
       '壁の角をはさんだ斜めには、移動も攻撃もできない（敵も同じ）。押しっぱなしで攻撃を繰り返すことはない。',
       '中央の「攻撃」：向いている方へ攻撃（敵がいなくても剣を振って1ターン）。敵の方へ方向ボタンを押しても攻撃できる。',
       '「攻撃」を長押し：向き変更のオン/オフ。オンの間は方向ボタンで向きだけ変わる（時間は進まない）。杖などはこの向きに使う。',
+      G.formsOpen(UI.S) ? '変身（最後の試練の間に勝ったあと）：ダンジョンの中で、向き変更をオンにして「足元」。{take}→大魔王バーン（敵が襲ってこない）→竜魔神バラン（敵が逃げる）→{take}。ボスには効かない。' : null,
     ])}
     ${det('休息・足踏み・ダッシュ', [
       '足踏み：その場で1ターン待つ。',
@@ -2180,6 +2181,8 @@
           break;
         }
         // メタルキングの逃走：光に包まれて消える（この階からいなくなる。経験値なし）
+        case 'form': { const fm = e.form === 'take' ? null : D.FORMS[e.form]; RD.addFx({ t: 'smoke', x: p.x, y: p.y, dur: 520 }); AU.sfx('stairs');
+          toast(fm ? fm.name + 'に変身！' + (fm.effect === 'peace' ? '（敵が襲ってこない）' : '（敵が逃げていく）') : '元の姿に戻った'); break; }
         case 'kingWarp': RD.addFx({ t: 'kingWarp', x: e.x, y: e.y, sprite: e.sprite, dur: 1200 }); AU.sfx('stairs'); toast('メタルキングは光に包まれて消えた…'); break;
         // メタルスライムが逃げた：逃走のコマ（見た目だけ）
         case 'eanim': { const en = run.enemies.find((q) => q.id === e.id); if (en) enemyActFx(en, e.kind, e.dx, UI.ENEMY_ACT.prep, UI.ENEMY_ACT.prep + UI.ENEMY_ACT.act); break; }
@@ -2483,6 +2486,8 @@
   function footAction() {
     const run = UI.S.run;
     if (!run || UI.modals.length) return;
+    // 向き変更中に「足元」：変身（最後の試練の間に勝ったあと。ダンジョンの中だけ）。ターンは進まない
+    if (UI.facing && G.formsOpen(UI.S)) { doAct({ type: 'form' }); return; }
     if (G.onStairs(run)) return promptStairs();
     if (G.onCrack(run)) return promptCrack();
     if (G.onReturnPoint(run) || G.onPortal(run)) return promptReturnPoint();

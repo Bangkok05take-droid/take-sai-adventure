@@ -4270,13 +4270,34 @@ test('最後の試練の間（2026年11月28日）：真大魔王バーンと竜
   const kill = (S2, type) => { const e = S2.run.enemies.find((o) => o.type === type); e.stance = 0; const ev = []; G._damageEnemy(S2, e, 999999, ev, 'x', 'enemy'); return ev; };
   let ev = kill(W, 'truevearn'); assert(!W.run.portal && W.run.enemies.some((e) => e.boss), 'one left'); assert(!W.village.story.trialCleared);
   ev = kill(W, 'dragonbaran'); assert(W.run.portal && ev.some((e) => e.t === 'trialWin' && e.first));
-  assert(W.village.story.trialCleared && W.village.story.trialWins === 1); eq(G.title(W.village), D.TRIAL.title);
+  assert(W.village.story.trialCleared && W.village.story.trialWins === 1); eq(G.title(W.village), 'ゲームマスター'); eq(D.ITEMS.trial_medal.name, '変身ベルトの勲章');
   assert(W.run.floorItems.some((f) => f.item && f.item.id === 'trial_medal'), 'medal');
   W.run.player.x = W.run.portal.x; W.run.player.y = W.run.portal.y; G.act(W, { type: 'returnHome' }); const wr = G.finishRun(W); assert(wr.trial);
   assert(G.depart(W, 4, { trial: true }).ok); kill(W, 'truevearn'); ev = kill(W, 'dragonbaran');
   assert(ev.some((e) => e.t === 'trialWin' && !e.first) && !W.run.floorItems.some((f) => f.item && f.item.id === 'trial_medal'), 'no medal the second time'); eq(W.village.story.trialWins, 2);
   // 保存・読み込み直しても試練の間のまま
   const L = SV.deserialize(SV.serialize(W)); assert(L.run.trial && L.run.map.bg === 'TRIAL_ROOM');
+});
+test('変身（2026年11月28日）：最後の試練の間に勝つと使える。ダンジョンの中で たけ→大魔王バーン→竜魔神バラン→たけ（ターンは進まない）。バーンの姿では敵が襲ってこない、バランの姿では逃げる。ボスは今までどおり', () => {
+  const S = newRun(6161); bigRoomFloor(S); const run = S.run, p = run.player; p.hp = p.maxhp = 999; run.enemies = [];
+  const t0 = run.turn; G.act(S, { type: 'form' }); assert(!run.form && run.turn === t0, 'locked before the trial');
+  S.village.story.trialCleared = true;
+  G.act(S, { type: 'form' }); eq(run.form, 'vearn'); eq(run.turn, t0, 'no turn');
+  const e = G.makeEnemy(run, 'golem', p.x + 1, p.y); e.hp = e.maxhp = 999; run.enemies.push(e); G.updateVision(run);
+  for (let i = 0; i < 12; i++) G.act(S, { type: 'wait' });
+  eq(p.hp, 999, 'peace: never attacked'); assert(!e.charge);
+  G.act(S, { type: 'form' }); eq(run.form, 'dragonbaran');
+  e.x = p.x + 1; e.y = p.y; const d0 = Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y));
+  for (let i = 0; i < 3; i++) G.act(S, { type: 'wait' });
+  assert(Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > d0, 'fear: flees'); eq(p.hp, 999);
+  G.act(S, { type: 'form' }); assert(!run.form, 'back to take');
+  // ボスは変身の影響を受けない
+  const B = toBossFloor(1, 1402); B.village.story.trialCleared = true; G.act(B, { type: 'form' }); eq(B.run.form, 'vearn');
+  const b = B.run.enemies.find((o) => o.boss); const A = B.run.bossFight; B.run.player.x = A.x + (A.w >> 1); B.run.player.y = A.y + A.h - 2; G.updateVision(B.run); G.checkBossRoom(B, []); G.finishBossIntro(B);
+  const ph = B.run.player.hp; B.run.player.x = b.x; B.run.player.y = b.y + 1; G.updateVision(B.run); for (let i = 0; i < 8; i++) G.act(B, { type: 'wait' });
+  assert(B.run.player.hp < ph || b.charge || B.run.log.some((l) => l.includes(D.ENEMIES[b.type].name)), 'boss still fights');
+  // 新しい探索は たけの姿から
+  const L = SV.deserialize(SV.serialize(S)); assert(L.run.form == null);
 });
 console.log(`\n結果: ${passed} 成功 / ${failed} 失敗`);
 process.exit(failed ? 1 : 0);

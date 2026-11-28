@@ -709,7 +709,13 @@
       const sx = Math.round(ox + pp.x * ts + l[0] + (hurt ? Math.sin(now / 18) * k * 2 : 0)), sy = Math.round(oy + pp.y * ts + l[1]) - fly;
       shadow(sx + ts / 2, sy + fly + ts * 0.92, ts * (fly ? 0.24 : 0.3));
       // 見本から作った絵（52×64、足元そろえ）は1マスより背が高いので、足元をマスの下端に合わせて描く
-      const drawP0 = () => set.art ? RD.drawChar(g, img, sx + ts / 2, sy + ts - k, k, 0) : g.drawImage(img, sx, sy, ts, ts);
+      // 変身中（D.FORMS）：そのボスの絵（今ある絵をそのまま。足元をマスの下端に）。判定・位置は同じ
+      const fmS = run.form && D.FORMS[run.form] && D.FORMS[run.form].sprite, fmImg = fmS && (SP.enemyFrames(fmS) || [])[0];
+      const drawP0 = fmImg ? () => {
+        const dw = ts * (fmImg.logical || fmImg.width) / 32, ty = fmImg.footY ? sy + ts - k - dw * fmImg.footY / fmImg.height : sy + ts - dw;
+        if (fmImg.logical) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; }
+        g.drawImage(fmImg, sx + (ts - dw) / 2, ty, dw, dw); g.imageSmoothingEnabled = false;
+      } : () => set.art ? RD.drawChar(g, img, sx + ts / 2, sy + ts - k, k, 0) : g.drawImage(img, sx, sy, ts, ts);
       // 傾け：体の中心（足元から体の高さの半分ほど上）を軸に回す（足元・位置がずれない）
       const drawP = () => {
         if (Math.abs(G2.ang) < 0.002) { drawP0(); return; }
