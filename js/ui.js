@@ -2574,12 +2574,14 @@
   function itemDetail(it, listModal) {
     const d = G.def(it);
     const buttons = [{ label: '戻る' }];
+    const trialLock = !!(UI.S.run && UI.S.run.trial);   // 最後の試練の間：使えるのは回復薬だけ・投げられない
     const finish = (action) => { closeAllModals(); UI.lockUntil = 0; doAct(action); };
     if (d.type === 'weapon' || d.type === 'shield' || d.type === 'accessory') buttons.push({ label: it.eq ? '外す（1ターン）' : '装備する（1ターン）', cls: 'primary', onClick: () => finish({ type: 'equip', uid: it.uid }) });
+    else if (trialLock && d.type !== 'heal') { /* 使えない */ }
     else if (d.type === 'staff') buttons.push({ label: 'ふる（向きを選ぶ）', cls: 'primary', onClick: () => { setTimeout(() => pickDir((dir) => finish({ type: 'use', uid: it.uid, dir })), 0); } });
     else if (d.type === 'return') buttons.push({ label: '使う', cls: 'primary', onClick: () => { setTimeout(() => confirmReturnScroll(it), 0); } });
     else if (USE_LABEL[d.type]) buttons.push({ label: USE_LABEL[d.type], cls: 'primary', onClick: () => finish({ type: 'use', uid: it.uid }) });
-    if (G.def(it).type !== 'orb') buttons.push({ label: it.eq ? '投げる（装備中）' : '投げる', onClick: () => {
+    if (G.def(it).type !== 'orb' && !trialLock) buttons.push({ label: it.eq ? '投げる（装備中）' : '投げる', onClick: () => {
       if (it.eq) { setTimeout(() => info('投げられません', '<p>' + esc(G.itemName(it)) + 'は装備中です。外してから投げてください。</p>'), 0); return; }
       setTimeout(() => pickDir((dir) => finish({ type: 'throw', uid: it.uid, dir }), throwOpts(it)), 0);
     } });
@@ -2588,7 +2590,7 @@
       if (G.itemAt(run, run.player.x, run.player.y) || G.onStairs(run) || G.onCrack(run) || G.onReturnPoint(run) || G.onPortal(run)) { setTimeout(() => info('置けません', 'ここには置けません。'), 0); return; }
       finish({ type: 'drop', uid: it.uid });
     } });
-    modal({ title: esc(G.itemName(it)), html: detailHtml(it), buttons });
+    modal({ title: esc(G.itemName(it)), html: detailHtml(it) + (trialLock && d.type !== 'heal' && !['weapon', 'shield', 'accessory'].includes(d.type) ? '<p class="note">' + D.TRIAL.name + 'では、回復薬しか使えません。</p>' : ''), buttons });
   }
 
   // 投げる道具の説明（向きを選ぶ画面に出す）

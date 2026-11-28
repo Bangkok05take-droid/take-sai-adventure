@@ -879,6 +879,11 @@
     if (run.postMovie) { G.finishPostMovie(S); return { consumed: false, events: ev }; }
     // すでにボス部屋の中にいる（読み込み直し・移動以外で入った）なら、行動の前に戦いを始める
     if (run.bossFight && !run.bossFight.engaged) { checkBossRoom(S, ev); if (run.bossFight.intro === 'pending') return { consumed: false, events: ev }; }
+    // 最後の試練の間（D.TRIAL）：使える道具は回復薬（type heal）だけ。投げるのも不可（装備の付け外し・置くはできる）。ターンは進まない
+    if (run.trial && (a.type === 'use' || a.type === 'useFloor' || a.type === 'throw')) {
+      const it = G.findBag(run, a.uid) || ((run.floorItems || []).find((f) => f.item && f.item.uid === a.uid) || {}).item;
+      if (a.type === 'throw' || !it || G.def(it).type !== 'heal') { G.log(run, D.TRIAL.name + 'では、回復薬しか使えない。'); ev.push({ t: 'warn', msg: '試練の間では回復薬だけ' }); return { consumed: false, events: ev }; }
+    }
     switch (a.type) {
       case 'move': consumed = doMove(S, a.dir, ev); break;
       case 'wait': consumed = true; ev.push({ t: 'wait' }); break;

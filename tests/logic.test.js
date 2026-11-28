@@ -4299,5 +4299,17 @@ test('変身（2026年11月28日）：最後の試練の間に勝つと使える
   // 新しい探索は たけの姿から
   const L = SV.deserialize(SV.serialize(S)); assert(L.run.form == null);
 });
+test('最後の試練の間で使える道具は回復薬だけ（2026年11月29日）：やくそう・上やくそう・いのちの霊薬は使える。ほかは使えず投げられない（ターンも道具も減らない）', () => {
+  const S = G.newState(), V = S.village, st = V.story; st.chapter = 6; st.endingDone = true;
+  for (const k of ['croc', 'flame', 'kill', 'baran', 'mist', 'vearn', 'truevearn', 'dragonbaran']) st.defeated[k] = true;
+  V.bag.push(G.makeItem(S, 'herb'), G.makeItem(S, 'sleep_incense'), G.makeItem(S, 'khaoniao'), G.makeItem(S, 'thunder_staff', { charges: 3 }));
+  assert(G.depart(S, 5, { trial: true }).ok); const run = S.run; run.player.hp = 5;
+  const id = (k) => run.bag.find((i) => i.id === k);
+  for (const k of ['sleep_incense', 'khaoniao', 'thunder_staff']) { const t0 = run.turn, n = run.bag.length, r = G.act(S, { type: 'use', uid: id(k).uid, dir: 'up' });
+    assert(!r.consumed && run.turn === t0 && run.bag.length === n, 'blocked ' + k); }
+  const t1 = run.turn, r2 = G.act(S, { type: 'throw', uid: id('sleep_incense').uid, dir: 'up' }); assert(!r2.consumed && run.turn === t1 && id('sleep_incense'), 'no throw');
+  const r3 = G.act(S, { type: 'use', uid: id('herb').uid }); assert(r3.consumed && !id('herb') && run.player.hp > 5, 'herb works');
+  const N = newRun(5); const inc = G.makeItem(N, 'sleep_incense'); N.run.bag.push(inc); assert(G.act(N, { type: 'use', uid: inc.uid }).consumed, 'normal dungeon unchanged');
+});
 console.log(`\n結果: ${passed} 成功 / ${failed} 失敗`);
 process.exit(failed ? 1 : 0);
