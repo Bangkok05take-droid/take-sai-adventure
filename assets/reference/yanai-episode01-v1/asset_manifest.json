@@ -1,0 +1,30 @@
+[
+  {
+    "file": "assets/01_entrance.png",
+    "title": "地下への入り口を発見",
+    "width": 1672,
+    "height": 941,
+    "sha256": "5e1122976448b6d15d80e6715b958c4229dffb34f6c886bdeecd46bd8baca3a7"
+  },
+  {
+    "file": "assets/02_battle.png",
+    "title": "地下の城での決戦",
+    "width": 1672,
+    "height": 941,
+    "sha256": "71b9d58819d2ffd881ad5383b38d35785b3ac9d2c3a6a1e71ac7f32c1434d9c9"
+  },
+  {
+    "file": "assets/03_sealing.png",
+    "title": "二人の力で封印",
+    "width": 1672,
+    "height": 941,
+    "sha256": "30bd584ddffe481758c9f77695723797b466530852ac41b722c3160c739f5037"
+  },
+  {
+    "file": "assets/04_morning.png",
+    "title": "戦いを終えた朝",
+    "width": 1672,
+    "height": 941,
+    "sha256": "ed7cdffbc0de2981436608f5fc938b8ae9f34ee702a1ee322ac331b796455158"
+  }
+]

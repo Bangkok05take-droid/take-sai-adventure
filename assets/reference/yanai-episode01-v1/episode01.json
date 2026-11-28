@@ -1,0 +1,62 @@
+{
+  "id": "yanai_record_01",
+  "title": "記録一｜二人の旅の果て",
+  "schemaVersion": 1,
+  "pages": [
+    {
+      "id": "yanai_01_p01",
+      "image": "assets/01_entrance.png",
+      "text": "大魔王バーンを倒すために始めた、バランとの旅。"
+    },
+    {
+      "id": "yanai_01_p02",
+      "image": "assets/01_entrance.png",
+      "text": "各地を探し回り、ようやく地下へ続く入り口を見つけた。地上には、まだ家も村もなかった。"
+    },
+    {
+      "id": "yanai_01_p03",
+      "image": "assets/02_battle.png",
+      "text": "潜るほどに魔物は強くなった。それでも二人で道を切り開き、深い地下に築かれた城へたどり着いた。"
+    },
+    {
+      "id": "yanai_01_p04",
+      "image": "assets/02_battle.png",
+      "text": "「先に倒れてくれるなよ」\nそう言うバランも、すでに傷だらけだった。"
+    },
+    {
+      "id": "yanai_01_p05",
+      "image": "assets/02_battle.png",
+      "text": "わたしが同じ言葉を返すと、あいつは笑って剣を抜いた。"
+    },
+    {
+      "id": "yanai_01_p06",
+      "image": "assets/02_battle.png",
+      "text": "二人で挑んでも、バーンの力はすさまじかった。何度も膝をつき、そのたびに、どちらかが前に立った。"
+    },
+    {
+      "id": "yanai_01_p07",
+      "image": "assets/03_sealing.png",
+      "text": "最後は体と魔力を二つに分け、どうにか地下に封印した。倒しきることはできなかった。"
+    },
+    {
+      "id": "yanai_01_p08",
+      "image": "assets/03_sealing.png",
+      "text": "戦いの間、バーンのそばには黒い霧が漂っていた。"
+    },
+    {
+      "id": "yanai_01_p09",
+      "image": "assets/03_sealing.png",
+      "text": "封印を終えたときには、もう見当たらなかった。あれは何だったのだろう。"
+    },
+    {
+      "id": "yanai_01_p10",
+      "image": "assets/04_morning.png",
+      "text": "地上に戻ると、朝になっていた。"
+    },
+    {
+      "id": "yanai_01_p11",
+      "image": "assets/04_morning.png",
+      "text": "バランは地面に寝転がり、もう動かん、と言った。わたしも、その隣に腰を下ろした。"
+    }
+  ]
+}

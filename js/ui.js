@@ -1646,6 +1646,7 @@
     if (UI.portalGoing) { e.preventDefault(); return; }   // 帰還口の演出の間は受けない
     const top = topModal();
     if (top) {
+      if (top.opts.onKey && top.opts.onKey(e)) { e.preventDefault(); return; }   // そのモーダル専用のキー（記録の絵本の←→など）
       if (e.key === 'Escape') { top.close(); e.preventDefault(); }
       else if (e.key === 'Enter') { const b = top.el.querySelector('.modal-buttons button.primary:not(:disabled)'); if (b) { b.click(); e.preventDefault(); } }
       return;
@@ -2881,14 +2882,50 @@
   function recordHtml(r) {
     const body = r.text.split('\n\n').map((p) => '<p>' + p.split('\n').map(esc).join('<br>') + '</p>').join('');
     const nw = G.recordRead(UI.S.village, r.id) ? '' : '<span class="rec-new">新</span>';
+    // 挿絵つきの話（r.pages）：折りたたまず、押すと絵本の形で1ページずつ読む
+    if (r.pages) return `<button class="rec rec-book" data-id="${r.id}"><b>${esc(r.title)}</b>${nw}<span class="rec-open">読む ▶</span></button>`;
     return `<details class="rec${r.id === 'letter' ? ' rec-letter' : ''}" data-id="${r.id}"><summary><b>${esc(r.title)}</b>${nw}</summary><div class="rec-body">${body}</div></details>`;
   }
+  /* 挿絵つきの記録（2026年11月28日。記録一）：絵は上〜中央（全体が見える contain）、文は下の半透明の枠。
+   * タップ・「次へ」で1ページずつ。「戻る」「閉じる」、最後のページは「一覧へ」。キーボード：→・Enter・Space で次、← で前、Esc で閉じる。
+   * 絵が変わるページだけ短くフェードし、同じ絵のページは文だけ替える。絵は開いたときに読み、次の絵も先に読む（ゲーム全体の読み込みは増やさない）。
+   * 文は HTML として扱わない（textContent）。読んだ印は今の記録の印と同じ（開いたら読んだ） */
+  function showRecordBook(r, onDone) {
+    const A = (TS.ASSETS && TS.ASSETS.records) || {}, P = r.pages, cache = {};
+    const pre = (k) => { if (k && A[k] && !cache[k]) { cache[k] = new Image(); cache[k].src = A[k]; } return cache[k]; };
+    const wrap = document.createElement('div'); wrap.className = 'book';
+    wrap.innerHTML = '<div class="book-pic"><img alt=""></div><div class="book-text"><div class="book-no"></div><p></p></div>';
+    const img = wrap.querySelector('img'), txt = wrap.querySelector('.book-text p'), no = wrap.querySelector('.book-no');
+    let i = 0, shown = null, h = null;
+    const show = () => {
+      const [k, t] = P[i];
+      if (k !== shown) { shown = k; pre(k); img.classList.remove('in'); img.src = A[k] || ''; img.alt = r.title; void img.offsetWidth; img.classList.add('in'); }
+      for (let j = i + 1; j < P.length; j++) if (P[j][0] !== k) { pre(P[j][0]); break; }   // 次の絵を先に読む
+      txt.textContent = t; no.textContent = (i + 1) + ' / ' + P.length;
+      const [bBack, , bNext] = h.el.querySelectorAll('.modal-buttons button');
+      bBack.disabled = i === 0; bNext.textContent = i === P.length - 1 ? '一覧へ' : '次へ';
+    };
+    const go = (d) => { if (i + d < 0) return; if (i + d >= P.length) { h.close(); return; } i += d; show(); };
+    h = modal({ cls: 'book-modal', html: wrap, onClose: onDone,
+      buttons: [{ label: '戻る', keep: true, onClick: () => go(-1) }, { label: '閉じる' }, { label: '次へ', cls: 'primary', keep: true, onClick: () => go(1) }],
+      onKey: (e) => { if (e.key === 'ArrowRight' || e.key === ' ') { go(1); return true; } if (e.key === 'ArrowLeft') { go(-1); return true; } return false; } });
+    wrap.querySelector('.book-pic').addEventListener('click', (e) => { if (h.accept(e)) { AU.sfx('tap'); go(1); } });
+    show();
+    return h;
+  }
+  UI.showRecordBook = showRecordBook;
   function showRecords() {
     const V = UI.S.village, st = V.story, recs = D.STORY.records, open = G.openRecords(V).map((r) => r.id);
     const html = '<div class="records">' + recs.map((r) => open.includes(r.id) ? recordHtml(r) : '<p class="note rec-lock">？？？（章を進めると読める）</p>').join('')
       + (st.letter ? '<h3 class="rec-sep">ヤナイの手紙</h3>' + recordHtml(Object.assign({}, D.STORY.letter, { title: '{take}へ' })) : '') + '</div>';
     AU.startEventBgm('yanai');   // ヤナイの記録を読む間はヤナイのテーマ
     const h = modal({ title: 'マスターヤナイの記録', right: `${open.length}/${recs.length}`, cls: 'records-modal', html, buttons: [{ label: '閉じる', cls: 'primary' }], onClose: () => AU.endEventBgm() });
+    h.el.querySelectorAll('button.rec-book').forEach((b) => b.addEventListener('click', (e) => {
+      if (!h.accept(e)) return; AU.sfx('tap');
+      const r = recs.find((x) => x.id === b.dataset.id); if (!r) return;
+      if (!G.recordRead(V, r.id)) { G.markRecordRead(V, r.id); save(); const n = b.querySelector('.rec-new'); if (n) n.remove(); }
+      showRecordBook(r);
+    }));
     h.el.querySelectorAll('details.rec').forEach((d) => d.addEventListener('toggle', () => {
       if (!d.open || G.recordRead(V, d.dataset.id)) return;
       G.markRecordRead(V, d.dataset.id); save(); const n = d.querySelector('.rec-new'); if (n) n.remove();

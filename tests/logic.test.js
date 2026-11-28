@@ -4311,5 +4311,13 @@ test('最後の試練の間で使える道具は回復薬だけ（2026年11月29
   const r3 = G.act(S, { type: 'use', uid: id('herb').uid }); assert(r3.consumed && !id('herb') && run.player.hp > 5, 'herb works');
   const N = newRun(5); const inc = G.makeItem(N, 'sleep_incense'); N.run.bag.push(inc); assert(G.act(N, { type: 'use', uid: inc.uid }).consumed, 'normal dungeon unchanged');
 });
+test('ヤナイの記録・記録一の絵本（2026年11月28日）：11ページを順につなぐと本文と一字も違わない。絵は表示01・03・07・10で替わり、絵の名前はすべて A.records にある', () => {
+  const r = D.STORY.records.find((x) => x.id === 'r1'), P = r.pages, flat = (s) => s.replace(/\s+/g, '');
+  eq(P.length, 11);
+  eq(flat(P.map((p) => p[1]).join('')), flat(r.text), 'same text');
+  eq(P.map((p, i) => i === 0 || p[0] !== P[i - 1][0] ? i + 1 : 0).filter(Boolean).join(), '1,3,7,10');
+  require('../js/assets.js'); const fs = require('fs'), A = TS.ASSETS.records;
+  for (const p of P) assert(A[p[0]] && fs.existsSync(__dirname + '/../' + A[p[0]]), 'img ' + p[0]);
+});
 console.log(`\n結果: ${passed} 成功 / ${failed} 失敗`);
 process.exit(failed ? 1 : 0);
