@@ -1518,7 +1518,7 @@
     const run = UI.S.run; if (!run) return;
     const cur = run.form || 'take', el = $('form-picker');
     el.innerHTML = D.FORM_ORDER.filter((id) => id !== cur).map((id) => `<button class="form-opt ${D.FORMS[id].cls}" data-form="${id}"><span>${esc(D.FORMS[id].name)}</span></button>`).join('');
-    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.form; closeFormPicker(); if (UI.facing) toggleFacing(); doAct({ type: 'form', form: id }); }));
+    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.form; closeFormPicker(); if (UI.facing) toggleFacing(true); UI.bigMoveWas = false; doAct({ type: 'form', form: id }); }));
     el.hidden = false; UI.formPicker = true; $('b-menu').textContent = '閉じる'; AU.sfx('tap');
   }
   function closeFormPicker() {
@@ -1526,12 +1526,22 @@
     UI.formPicker = false; $('b-menu').textContent = 'メニュー';
   }
   UI.closeFormPicker = closeFormPicker;
-  function toggleFacing() {
+  /* 攻撃ボタンの長押し：向き変更のオン/オフ。変身中（大技のある姿）は、向き変更の代わりに大技の構え（UI.bigMove）。
+   * 大技の構えの間は方向で大技を放つ（1ターン）。もう一度タップで構えを解く。「メニュー」で姿の選択（隠しコマンド）はそのまま */
+  const bigMoveDef = () => { const r = UI.S && UI.S.run; return r && r.form && D.FORM_MOVES[r.form] || null; };
+  function toggleFacing(quiet) {
     UI.facing = !UI.facing;
+    UI.bigMove = UI.facing && !!bigMoveDef();
     if (!UI.facing && UI.formPicker) closeFormPicker();
     stopHold();
     updateModeButtons();
-    toast(UI.facing ? '向き変更：オン' : '向き変更：オフ');
+    if (quiet) return;
+    toast(UI.bigMove ? '大技：方向を選ぶ' : UI.facing ? '向き変更：オン' : UI.bigMoveWas ? '大技をやめた' : '向き変更：オフ');
+    UI.bigMoveWas = UI.bigMove;
+  }
+  function fireBigMove(dir) {
+    toggleFacing(true); UI.bigMoveWas = false;
+    doAct({ type: 'bigMove', dir });
   }
   function updateModeButtons() {
     const b = $('b-dash');
@@ -1541,12 +1551,14 @@
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     const f = $('b-face');
     f.classList.toggle('on', !!UI.facing);
-    f.innerHTML = UI.facing ? '向き<small>変更中</small>' : '攻撃';
-    f.setAttribute('aria-label', UI.facing ? '向き変更を終える' : '攻撃（長押しで向き変更）');
+    const bm = UI.bigMove && bigMoveDef();
+    f.classList.toggle('bigmove', !!bm);
+    f.innerHTML = bm ? '大技<small>構え中</small>' : UI.facing ? '向き<small>変更中</small>' : '攻撃';
+    f.setAttribute('aria-label', bm ? '大技をやめる' : UI.facing ? '向き変更を終える' : '攻撃（長押しで向き変更）');
     f.setAttribute('aria-pressed', UI.facing ? 'true' : 'false');
     $('dpad').classList.toggle('facing', !!UI.facing);
     $('view').classList.toggle('facing', !!UI.facing);
-    RD.facingMode = !!UI.facing;
+    RD.facingMode = !!UI.facing && !UI.bigMove;   // 大技の構えの間は、向きの枠を出さない
   }
   /* 方向入力。
    * 向き変更中：向きだけ変える（ターンも敵も進まない）。
@@ -1558,7 +1570,7 @@
     stopHold();
     const run = UI.S.run;
     if (!run || run.over) return;
-    if (UI.facing) { faceDir(dir); return; }
+    if (UI.facing) { if (UI.bigMove) fireBigMove(dir); else faceDir(dir); return; }
     const dash = !!UI.S.settings.dash;
     const st = { dir, source, timer: null, stopped: false, dash, ctx: null };
     UI.hold = st;
@@ -2210,6 +2222,25 @@
         // あくまのきしが盾を構えた（ポーズは render.js が e.guard で出す）
         case 'eguard': AU.sfx('bump'); break;
         case 'stance': toast(e.name || '天地魔闘の構え', 'danger'); AU.sfx('bump'); break;
+        // 変身中の大技（D.FORM_MOVES）：見た目だけ。当たった敵の数字・消える演出は、技が届いた時（throwD）
+        case 'pGiga': {   // ギガブレイク：たけ（竜魔神バランの姿）が突進。位置と突進のポーズは render.js がこの演出から
+          const B = TS.FX.DB, n = Math.max(1, Math.max(Math.abs(e.to.x - e.from.x), Math.abs(e.to.y - e.from.y)));
+          const hits = e.hits.map((h) => ({ x: h.x, y: h.y, i: Math.max(Math.abs(h.x - e.from.x), Math.abs(h.y - e.from.y)) }));
+          RD.addFx({ t: 'gigaDash', id: 'p', from: e.from, to: e.to, dir: e.dir, path: e.path, hit: null, hits, n, move: B.gigaMove, dur: B.gigaMove + B.gigaHold });
+          AU.sfx('bolt'); TS.FX.shake(RD, 4, 300);
+          throwD = Math.max(throwD, B.gigaMove);
+          break;
+        }
+        case 'pPhoenix': {   // カイザーフェニックス：火の鳥がたけの前から、いちばん遠い当たり（無ければ直線の端）まで飛ぶ
+          const far = e.hits.reduce((m, h) => { const d = Math.max(Math.abs(h.x - e.from.x), Math.abs(h.y - e.from.y)); return d > m.d ? { d, t: h } : m; }, { d: 0, t: null });
+          const to = far.t || e.end, dist = Math.max(1, Math.max(Math.abs(to.x - e.from.x), Math.abs(to.y - e.from.y)));
+          const PH = UI.PHOENIX, fly = Math.max(PH.flyMin, Math.min(PH.flyMax, dist * PH.flyPerTile));
+          if (SP.art.fx && SP.art.fx.kaiserPhoenix) RD.addFx({ t: 'kphoenix', from: e.from, to, dx: e.dir[0], dy: e.dir[1], gather: PH.gather, fly, dur: PH.gather + fly + PH.impact });
+          else RD.addFx({ t: 'flamewave', tiles: e.tiles, dur: 520 });
+          AU.sfx('bolt'); setTimeout(() => AU.sfx('bolt'), PH.gather + fly);
+          throwD = Math.max(throwD, PH.gather + fly);
+          break;
+        }
         // 竜魔神バラン：ギガブレイクの突進（位置とポーズは render.js がこの演出から。たけへの命中の表示は、通り抜けた時）
         case 'gigaBreak': {
           const B = TS.FX.DB, n = Math.max(1, e.path.length), hitI = e.hit ? e.path.findIndex((t) => t.x === e.hit.x && t.y === e.hit.y) + 1 : 0;

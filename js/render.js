@@ -378,7 +378,9 @@
     const m = run.map, p = run.player;
     const key = run.seed + ':' + run.floor;
     if (key !== animKey) { for (const k of Object.keys(anims)) delete anims[k]; animKey = key; }
-    const pp = lerpPos('p', p.x, p.y, now);
+    let pp = lerpPos('p', p.x, p.y, now);
+    // 変身中のギガブレイク：突進の演出の間は、演出の時間で始まり → 止まる所へ一気に動く（画面もついていく）
+    { const gd = RD.fx.find((f) => f.t === 'gigaDash' && f.id === 'p' && now - f.t0 < f.dur); if (gd) { const t = Math.min(1, (now - gd.t0) / gd.move); pp = { x: gd.from.x + (gd.to.x - gd.from.x) * t, y: gd.from.y + (gd.to.y - gd.from.y) * t }; } }
     // 強いボスの攻撃だけ、画面を少し揺らす（「演出：控えめ」では揺らさない）
     const shk = TS.FX ? TS.FX.shakeOffset(RD, now, k) : [0, 0];
     let ox = Math.round(W / 2 - (pp.x + 0.5) * ts) + shk[0], oy = Math.round(H / 2 - (pp.y + 0.5) * ts) + shk[1];
@@ -713,7 +715,10 @@
       const fmS = run.form && D.FORMS[run.form] && D.FORMS[run.form].sprite;
       // 向きの絵があればそれを使う（上＝後ろ向き、左右・斜め＝横向き。下は今までの正面の絵）
       const fmD = fmS && G.DIRS[p.dir], fmPose = fmD ? (fmD[0] === 0 && fmD[1] < 0 ? 'back' : fmD[0] < 0 ? 'side' : fmD[0] > 0 ? 'sideR' : null) : null;
-      const fmImg = fmS && ((fmPose && SP.bossPose(fmS, fmPose)) || (SP.enemyFrames(fmS) || [])[0]);
+      // 大技のギガブレイク（突進の演出の間）：突進のポーズ（真上・真下は背面・正面、横・斜めは横向き。左へは反転）
+      const pgd = fmS === 'dragonbaran' && RD.fx.find((f) => f.t === 'gigaDash' && f.id === 'p' && now - f.t0 < f.dur);
+      const dashP = pgd ? (pgd.dir[0] === 0 && pgd.dir[1] > 0 ? 'dashDown' : pgd.dir[0] === 0 && pgd.dir[1] < 0 ? 'dashUp' : pgd.dir[0] < 0 ? 'dashL' : 'dash') : null;
+      const fmImg = fmS && ((dashP && SP.bossPose(fmS, dashP)) || (fmPose && SP.bossPose(fmS, fmPose)) || (SP.enemyFrames(fmS) || [])[0]);
       const drawP0 = fmImg ? () => {
         const dw = ts * (fmImg.logical || fmImg.width) / 32, ty = fmImg.footY ? sy + ts - k - dw * fmImg.footY / fmImg.height : sy + ts - dw;
         if (fmImg.logical) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; }

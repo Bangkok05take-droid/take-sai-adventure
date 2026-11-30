@@ -641,6 +641,8 @@
     });
     // 当たったマス：衝撃
     if (f.hit) { const at = f.move * f.hitI / n, d = age - at; if (d >= 0 && d < 280) dbDraw(g, dbImg('giga_impact'), cx(v, f.hit.x), cy(v, f.hit.y), ts * (1.1 + 0.5 * d / 280), 0, 0.5, 0.5, 1 - d / 280); }
+    // 変身中のたけのギガブレイク：通り抜けた敵すべて（f.hits。i：始まりからのマス数、f.n：突進のマス数）
+    if (f.hits) for (const h of f.hits) { const at = f.move * Math.min(1, h.i / (f.n || 1)), d = age - at; if (d >= 0 && d < 280) dbDraw(g, dbImg('giga_impact'), cx(v, h.x), cy(v, h.y), ts * (1.1 + 0.5 * d / 280), 0, 0.5, 0.5, 1 - d / 280); }
     // 止まった所：斬撃の弧（少しのあいだ残る）
     if (age >= f.move) { const d = (age - f.move) / (f.dur - f.move); dbDraw(g, dbImg('giga_slash'), x1 + Math.cos(ang) * ts * 0.55, y1 + Math.sin(ang) * ts * 0.55 - ts * 0.4, ts * 1.7, ang, 0.5, 0.5, d < 0.5 ? 1 : (1 - d) / 0.5); }
   };

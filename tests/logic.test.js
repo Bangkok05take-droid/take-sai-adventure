@@ -4319,5 +4319,29 @@ test('ヤナイの記録・記録一の絵本（2026年11月28日）：11ペー�
   require('../js/assets.js'); const fs = require('fs'), A = TS.ASSETS.records;
   for (const p of P) assert(A[p[0]] && fs.existsSync(__dirname + '/../' + A[p[0]]), 'img ' + p[0]);
 });
+test('変身中の大技（2026年11月30日）：ギガブレイク（竜魔神バラン）は最大5マス突進して通り道の敵すべてに攻撃力×2、敵を通り抜けて敵の上には止まらない。カイザーフェニックス（真大魔王バーン）は3列×12マス。どちらも満腹度10・1ターン。足りなければ使えない', () => {
+  const S = newRun(6161); bigRoomFloor(S); const run = S.run, p = run.player; p.hp = p.maxhp = 999; run.enemies = []; S.village.story.trialCleared = true;
+  const mk = (dx, dy) => { const e = G.makeEnemy(run, 'golem', p.x + dx, p.y + dy); e.hp = e.maxhp = 9999; e.def = 0; run.enemies.push(e); return e; };
+  // たけの姿では大技は無い
+  eq(G.act(S, { type: 'bigMove', dir: 'right' }).consumed, false, 'take: none');
+  G.act(S, { type: 'form', form: 'dragonbaran' });
+  const x0 = p.x, y0 = p.y, a = mk(1, 0), b = mk(3, 0), hu = p.hunger, t0 = run.turn;
+  const r = G.act(S, { type: 'bigMove', dir: 'right' });
+  assert(r.consumed && run.turn === t0 + 1, 'one turn');
+  assert(hu - p.hunger >= 10 && hu - p.hunger <= 11, 'hunger 10 (+ normal tick) ' + (hu - p.hunger));
+  eq(p.x, x0 + 5); eq(p.y, y0); assert(a.hp < 9999 && b.hp < 9999, 'both hit');
+  const pa = G.playerAtk(run); assert(9999 - a.hp >= Math.round(pa * 2 * 0.85) - 1, 'x2 damage ' + (9999 - a.hp) + ' atk ' + pa);
+  assert(r.events.some((e) => e.t === 'pGiga' && e.hits.length === 2));
+  // 敵の上には止まらない：5マス目に敵 → 4マス目で止まり、5マス目の敵にも当たる
+  run.enemies = []; const sx = p.x, sy = p.y; const c = mk(-5, 0); G.act(S, { type: 'bigMove', dir: 'left' });
+  eq(p.x, sx - 4, 'stop before enemy'); assert(c.hp < 9999);
+  // カイザーフェニックス：直線と両どなり（3列）。4列目には当たらない
+  G.act(S, { type: 'form', form: 'truevearn' }); run.enemies = [];
+  const ins = [mk(6, 0), mk(9, 1), mk(2, -1), mk(12, 0)], out = mk(4, 2), far = mk(13, 0), px = p.x, py = p.y;
+  const r2 = G.act(S, { type: 'bigMove', dir: 'right' });
+  assert(r2.consumed && p.x === px && p.y === py, 'does not move'); for (const e of ins) assert(e.hp < 9999, 'hit'); eq(out.hp, 9999, 'outside not hit'); eq(far.hp, 9999, '13th tile not hit');
+  // 満腹度が足りない：使えない（ターンも満腹度も減らない）
+  p.hunger = 9; const t1 = run.turn; const r3 = G.act(S, { type: 'bigMove', dir: 'up' }); assert(!r3.consumed && run.turn === t1 && p.hunger === 9, 'not enough hunger');
+});
 console.log(`\n結果: ${passed} 成功 / ${failed} 失敗`);
 process.exit(failed ? 1 : 0);

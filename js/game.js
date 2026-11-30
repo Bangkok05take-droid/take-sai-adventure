@@ -902,6 +902,36 @@
         G.log(run, next === 'take' ? '{take}は元の姿に戻った。' : '{take}は' + D.FORMS[next].name + 'の姿に変身した！');
         ev.push({ t: 'form', form: next }); break;
       }
+      case 'bigMove': {   // 変身中の大技（D.FORM_MOVES）。満腹度が足りなければ使えない（ターンは進まない）
+        const M = run.form && D.FORM_MOVES[run.form], d = DIRS[a.dir], p = run.player;
+        if (!M || !d) break;
+        if (p.hunger < M.hunger) { G.log(run, '満腹度が足りず、' + M.name + 'を放てない。'); ev.push({ t: 'warn', msg: '満腹度が足りない' }); return { consumed: false, events: ev }; }
+        p.dir = a.dir; p.hunger -= M.hunger;
+        G.log(run, '{take}の' + M.name + '！');
+        const hitAll = (list) => { for (const e of list) if (run.enemies.includes(e)) { const n = calcDamage(run.rng, G.playerAtk(run) * M.mult, e.def); damageEnemy(S, e, n, ev, D.ENEMIES[e.type].name + 'に' + n + 'のダメージ。'); } };
+        if (run.form === 'dragonbaran') {   // ギガブレイク：突進（敵を通り抜け、壁の手前で止まる。敵の上には止まらない）
+          const from = { x: p.x, y: p.y }, path = [], hits = [];
+          let x = p.x, y = p.y, stop = from;
+          for (let i = 0; i < M.range; i++) {
+            if (!G.canStep(run.map, x, y, d[0], d[1]) || !DG.passable(run.map, x + d[0], y + d[1]) || G.merchantAt(run, x + d[0], y + d[1])) break;
+            const e = G.enemyAt(run, x + d[0], y + d[1]);
+            if (e && G.bossWaiting(run, e)) break;
+            x += d[0]; y += d[1]; path.push({ x, y });
+            if (e) hits.push(e); else stop = { x, y };
+          }
+          path.length = path.findIndex((t) => t.x === stop.x && t.y === stop.y) + 1;   // 動いた所まで（止まった先の敵は、そこから斬る）
+          p.x = stop.x; p.y = stop.y; G.updateVision(run);
+          ev.push({ t: 'pGiga', from, to: stop, dir: d, path: path.slice(), hits: hits.map((e) => ({ x: e.x, y: e.y })) });
+          hitAll(hits);
+        } else {   // カイザーフェニックス：直線と両どなりの列
+          const center = lineTiles(run, p, d[0], d[1], M.range), px = -d[1], py = d[0], tiles = center.slice();
+          for (const sg of [1, -1]) for (const t of center) { const tx = t.x + px * sg, ty = t.y + py * sg; if (DG.passable(run.map, tx, ty) && !tiles.some((o) => o.x === tx && o.y === ty)) tiles.push({ x: tx, y: ty }); }
+          const hits = run.enemies.filter((e) => tiles.some((t) => t.x === e.x && t.y === e.y) && !G.bossWaiting(run, e));
+          ev.push({ t: 'pPhoenix', from: { x: p.x, y: p.y }, dir: d, tiles, end: center[center.length - 1] || { x: p.x, y: p.y }, hits: hits.map((e) => ({ x: e.x, y: e.y })) });
+          hitAll(hits);
+        }
+        consumed = true; break;
+      }
       case 'attack': consumed = doAttack(S, DIRS[a.dir] ? a.dir : run.player.dir, ev); break;   // 攻撃ボタン：向いている方へ（敵がいなくても振る）
       case 'descend':
         // 30階：ティウの救援（倉庫との交換）が終わるまでは降りない

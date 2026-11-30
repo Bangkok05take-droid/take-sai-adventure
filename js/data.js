@@ -146,6 +146,12 @@
   // 11月28日：切り替えは隠しコマンド（向き変更中に「メニュー」→ ほかの2つの姿から選ぶ）。大魔王の姿は真大魔王バーンの絵
   D.FORMS = { take: { name: '勇者{take}', cls: 'hero' }, truevearn: { name: '真大魔王バーン', sprite: 'truevearn', effect: 'peace', cls: 'vearn' }, dragonbaran: { name: '竜魔神バラン', sprite: 'dragonbaran', effect: 'fear', cls: 'baran' } };
   D.FORM_ORDER = ['take', 'truevearn', 'dragonbaran'];
+  /* 変身中の大技（2026年11月30日）：攻撃ボタンの長押しで大技の構え → 方向で発動（1ターン）。満腹度を hunger 使う（足りなければ使えない）。
+   * 範囲の敵すべてに 攻撃力×mult（必ず当たる。防御は通常の攻撃と同じ計算）。
+   *  ギガブレイク（竜魔神バラン）：選んだ向きへ最大 range マス突進。通り道の敵すべてに当たり、敵を通り抜ける。壁の手前で止まり、敵のいるマスには止まらない
+   *  カイザーフェニックス（真大魔王バーン）：選んだ向きの直線 range マスと、その両どなりの列（3列。ボスと同じ形） */
+  D.FORM_MOVES = { dragonbaran: { name: 'ギガブレイク', mult: 2, range: 5, hunger: 10 },
+    truevearn: { name: 'カイザーフェニックス', mult: 2, range: 12, hunger: 10 } };
   D.TRIAL_ROOM = roomPreview('trialRoomBg', 930, 47, 600, 1536, null);
   D.BOSS_ROOM_PREVIEW = {};   // プレビューのときだけ { truevearn: 'TRUEVEARN_ROOM_PREVIEW' } など（確認の道具が切り替える）
   /* 通常ダンジョンの地域の背景の絵（ZIP dungeon_7themes_art_v1）を使う地域。{ brick: true } のように。
