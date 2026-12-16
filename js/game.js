@@ -412,7 +412,11 @@
     const room = Fdef.boss === 'baran' ? D.BARAN_ROOM_LAYOUT || 'BARAN_ROOM' : null;
     // 33階・真大魔王バーン（版4）：正方形の決戦場だけ（前室・通路・最初に置く道具なし）。倒したあとに来ても同じ形。版3の35階は以前の形のまま
     const arenaOnly = throne && !throne30 && G.layoutOf(run) >= 4;
-    const gen = DG.generate(floor, rng, { boss: !!Fdef.boss || throne, throne: throne30, arenaOnly, room, hidden: !!Fdef.hidden, returnPoint: !Fdef.hidden && !Fdef.boss && !throne && rpFloors.includes(floor) });
+    const genOpts = { boss: !!Fdef.boss || throne, throne: throne30, arenaOnly, room, hidden: !!Fdef.hidden, returnPoint: !Fdef.hidden && !Fdef.boss && !throne && rpFloors.includes(floor) };
+    // 固定マップ（D.FIXED_MAP_FLOORS。いまは地下1階の brick-01 だけ）：ボス・隠しダンジョン・以前の版の探索には使わない。候補が複数ならこの階の乱数で選ぶ
+    const fixedIds = (D.FIXED_MAP_FLOORS && D.FIXED_MAP_FLOORS[floor] || []).filter((id) => D.FIXED_MAPS && D.FIXED_MAPS[id]);
+    const fixedId = fixedIds.length && !genOpts.boss && !Fdef.hidden && ch !== 'legacy' ? fixedIds[R.int(rng, 0, fixedIds.length - 1)] : null;
+    const gen = fixedId ? DG.generateFixed(fixedId, floor, rng, genOpts) : DG.generate(floor, rng, genOpts);
     run.hazards = []; run.fog = 0; run.sense = 0;   // 気配察知は階を移ると切れる
     run.player.half = 0;   // 2回行動の途中は、階を移ると数え直す
     run.map = gen.map;

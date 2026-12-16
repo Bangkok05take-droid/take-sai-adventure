@@ -134,6 +134,40 @@
     return layer;
   }
   RD.resetLayer = () => { layer = null; };
+  /* 固定マップ（run.map.fixed）の背景の絵：その階に入ったときに読む（最初にまとめて読まない）。読めるまでは今のタイルで描く */
+  const fixedImgs = {};
+  function fixedImage(id) {
+    const F = D.FIXED_MAPS && D.FIXED_MAPS[id]; if (!F) return null;
+    let im = fixedImgs[id];
+    if (!im) { im = fixedImgs[id] = new Image(); im.decoding = 'async'; im.src = F.image; }
+    return im.complete && im.naturalWidth ? im : null;
+  }
+  RD.fixedImage = fixedImage;
+  /* 固定マップの見える所：探索したマス（入った部屋は壁まで）と、探索した床のまわり1マス。それ以外は黒（境目はなめらかに）。
+   * 1マス1点の小さな絵を作って、なめらかに引き伸ばして重ねる */
+  let fogCv = null;
+  function fixedRevealed(run, x, y) {
+    const m = run.map, i = y * m.w + x;
+    if (run.explored[i]) return true;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < m.w && ny < m.h && run.explored[ny * m.w + nx] && m.tiles[ny * m.w + nx] !== DG.WALL) return true;
+    }
+    return false;
+  }
+  function drawFixedFog(g, run, ox, oy, ts) {
+    const m = run.map, W2 = m.w + 2, H2 = m.h + 2;   // まわりに1マスの黒い縁（絵の端もなめらかに暗く）
+    if (!fogCv || fogCv.width !== W2 || fogCv.height !== H2) { fogCv = document.createElement('canvas'); fogCv.width = W2; fogCv.height = H2; }
+    const fg = fogCv.getContext('2d'), id = fg.createImageData(W2, H2), d = id.data;
+    for (let y = -1; y <= m.h; y++) for (let x = -1; x <= m.w; x++) {
+      const k = ((y + 1) * W2 + x + 1) * 4, open = x >= 0 && y >= 0 && x < m.w && y < m.h && fixedRevealed(run, x, y);
+      d[k + 3] = open ? 0 : 255;
+    }
+    fg.putImageData(id, 0, 0);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(fogCv, ox - ts, oy - ts, W2 * ts, H2 * ts);
+    g.imageSmoothingEnabled = false;
+  }
   // 探索済みの床と、そのまわりの壁（水の地域は岸から2マスまでの水面）を描く
   function known(run, L, x, y, reach) {
     const m = run.map, i = y * m.w + x;
@@ -402,16 +436,17 @@
     const bgDef = m.throne ? D.THRONE_ROOM : m.bg ? D[m.bg] : null;
     const throneBg = bgDef && SP.art.rooms && SP.art.rooms[bgDef.bg || 'throneBg'];
     const voidBg = theme === 'void';   // 33階・真大魔王バーンの白い異空間（タイルは描かず drawVoidBg）
+    const fixedBg = m.fixed && !throneBg ? fixedImage(m.fixed) : null;   // 固定マップの背景の絵（読めるまでは null＝今のタイル）
     const todo = [];
     const underTiles = !!(throneBg && bgDef.under === 'tiles');   // パーツ方式のプレビュー：床の外にその地域のタイル
-    if ((!throneBg || underTiles) && !voidBg) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!L.drawn[y * m.w + x] && known(run, L, x, y, reach)) todo.push([x, y]);
+    if ((!throneBg || underTiles) && !voidBg && !fixedBg) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!L.drawn[y * m.w + x] && known(run, L, x, y, reach)) todo.push([x, y]);
     if (todo.length) {
       todo.sort((a, b) => Math.max(Math.abs(a[0] - p.x), Math.abs(a[1] - p.y)) - Math.max(Math.abs(b[0] - p.x), Math.abs(b[1] - p.y)));
       const t0 = performance.now();
       for (let i = 0; i < todo.length; i++) { if (i >= 12 && performance.now() - t0 > 7) break; paintTile(run, L, todo[i][0], todo[i][1]); }
     }
     // 壁の外の背景（D.DUNGEON_BACKDROP の地域だけ）：地形と関係ない同じ柄を地図に固定して敷く（未探索の所も同じ柄＝部屋・通路は分からない）
-    const backdrop = !throneBg && !voidBg && drawBackdrop(g, run, theme, ox, oy, ts, k, W, H);
+    const backdrop = !throneBg && !voidBg && !fixedBg && drawBackdrop(g, run, theme, ox, oy, ts, k, W, H);
     if (backdrop) drawDepth(g, run, theme, L, ox, oy, ts, k, x0, y0, x1, y1);
     // 見える範囲を1回で転送
     if (throneBg) {
@@ -421,6 +456,13 @@
       drawThroneBg(g, throneBg, ox, oy, ts, W, H, now, TH, bgDef);
     }
     else if (voidBg) drawVoidBg(g, run, ox, oy, ts, k, W, H, now, x0, y0, x1, y1);
+    else if (fixedBg) {   // 固定マップ：背景の絵（1マス64px）を1マス ts に縮めて敷く（なめらかに）→ 見ていない所を黒で隠す
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      const IT = fixedBg.naturalWidth / m.w, cw = x1 - x0 + 1, chh = y1 - y0 + 1;   // 画面に見える所だけ切り出して描く（スマホで軽く）
+      g.drawImage(fixedBg, x0 * IT, y0 * IT, cw * IT, chh * IT, ox + x0 * ts, oy + y0 * ts, cw * ts, chh * ts);
+      g.imageSmoothingEnabled = false;
+      drawFixedFog(g, run, ox, oy, ts);
+    }
     else g.drawImage(L.canvas, x0 * TILE, y0 * TILE, (x1 - x0 + 1) * TILE, (y1 - y0 + 1) * TILE, ox + x0 * ts, oy + y0 * ts, (x1 - x0 + 1) * ts, (y1 - y0 + 1) * ts);
     if (backdrop) edgeShade(g, m, L, ox, oy, ts, x0, y0, x1, y1, !!(SP.art.dungeon[theme] && SP.art.dungeon[theme].foundation));
     // 動く地形：たいまつ・階段・帰還の祠・帰還口
@@ -506,7 +548,7 @@
     // 見えていない探索済みの場所は暗く（白い異空間では、白い霧で淡くする）
     g.fillStyle = voidBg ? 'rgba(214,220,232,0.55)' : 'rgba(4,2,10,0.52)';
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      if ((voidBg ? run.explored[y * m.w + x] && m.tiles[y * m.w + x] !== DG.WALL : L.drawn[y * m.w + x]) && !G.isVisible(run, x, y)) g.fillRect(ox + x * ts, oy + y * ts, ts, ts);
+      if ((voidBg ? run.explored[y * m.w + x] && m.tiles[y * m.w + x] !== DG.WALL : fixedBg ? fixedRevealed(run, x, y) : L.drawn[y * m.w + x]) && !G.isVisible(run, x, y)) g.fillRect(ox + x * ts, oy + y * ts, ts, ts);
     }
     // 霧（まわり2マスだけ見える）。この上に予告・床の印を描くので、霧の中でも危険は分かる
     if (run.fog > 0) {

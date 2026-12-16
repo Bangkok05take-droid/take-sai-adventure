@@ -92,7 +92,7 @@ test('多数のシードで各章のボスの階まで：入口から階段・�
       if (f > 1) goDown(S);
       const run = S.run, m = run.map, p = run.player;
       eq(run.floor, f);
-      eq(run.map.w, run.map.bg ? D[run.map.bg].w : D.MAP.w);   // 通常バラン戦は背景の絵の部屋（D.BARAN_ROOM）
+      eq(run.map.w, run.map.bg ? D[run.map.bg].w : run.map.fixed ? D.FIXED_MAPS[run.map.fixed].w : D.MAP.w);   // 通常バラン戦は背景の絵の部屋（D.BARAN_ROOM）、固定マップはその地図の幅
       const dist = DG.distances(m, p.x, p.y);
       const reach = (o) => dist[o.y * m.w + o.x] >= 0;
       assert(DG.passable(m, p.x, p.y), 'player on wall');
@@ -501,7 +501,7 @@ test('毒：かかると毎ターン減り自然回復しない。治った直�
   G.act(S, { type: 'use', uid: h.uid }); eq(p.poison, 0, 'herb cures');
 });
 test('おどるほうせき（旧・金ぴかザル）：お金を盗んで逃げ、倒すと取り返せる', () => {
-  const S = newRun(78); bigRoomFloor(S);
+  const S = newRun(79); bigRoomFloor(S);
   const run = S.run; run.runGold = 200;
   const m = run.map; m.rooms.push({ id: 1, x: 25, y: 16, w: 4, h: 3 });
   for (let y = 16; y < 19; y++) for (let x = 25; x < 29; x++) m.tiles[y * m.w + x] = DG.FLOOR;
@@ -4158,7 +4158,7 @@ test('攻撃ボタン（2026年11月）：向いている方へ攻撃。敵が�
 test('レベルの上限は99（2026年11月9日。以前は45）：45から先も経験値で上がり、最大HP・攻撃も伸びる。99で止まる', () => {
   eq(D.EXP_TABLE.length - 1, 99);
   for (let n = 2; n <= 99; n++) assert(D.EXP_TABLE[n] > D.EXP_TABLE[n - 1], 'increasing ' + n);
-  const S = newRun(4545), run = S.run, p = run.player;
+  const S = newRun(4545), run = S.run, p = run.player; bigRoomFloor(S);
   p.lvl = 45; p.exp = D.EXP_TABLE[45]; p.maxhp = p.hp = G.maxHpFor(45, run); const a45 = G.playerAtk(run);
   G.act(S, { type: 'wait' }); run.player.exp = D.EXP_TABLE[46] - 1;
   const e = G.makeEnemy(run, 'frog', 0, 0); e.exp = 5; run.enemies = []; 
@@ -4342,6 +4342,24 @@ test('変身中の大技（2026年11月30日）：ギガブレイク（竜魔神
   assert(r2.consumed && p.x === px && p.y === py, 'does not move'); for (const e of ins) assert(e.hp < 9999, 'hit'); eq(out.hp, 9999, 'outside not hit'); eq(far.hp, 9999, '13th tile not hit');
   // 満腹度が足りない：使えない（ターンも満腹度も減らない）
   p.hunger = 9; const t1 = run.turn; const r3 = G.act(S, { type: 'bigMove', dir: 'up' }); assert(!r3.consumed && run.turn === t1 && p.hunger === 9, 'not enough hunger');
+});
+test('固定マップ（2026年12月16日）：地下1階は brick-01（地形はデータのまま。始まりと階段は別々の部屋の床から毎回ランダム）。2階からは今までどおり。保存しても固定マップのまま', () => {
+  const F = D.FIXED_MAPS['brick-01'], fs = require('fs');
+  assert(fs.existsSync(__dirname + '/../' + F.image), 'image');
+  const starts = new Set();
+  for (let seed = 1; seed <= 30; seed++) {
+    const S = newRun(seed), run = S.run, m = run.map;
+    eq(run.floor, 1); eq(m.fixed, 'brick-01'); eq(m.w, 32); eq(m.h, 24);
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 32; x++) eq(m.tiles[y * 32 + x], { '#': DG.WALL, '.': DG.FLOOR, ',': DG.CORR }[F.tiles[y][x]]);
+    const rs = DG.roomAt(m, run.player.x, run.player.y), rt = DG.roomAt(m, run.stairs.x, run.stairs.y);
+    assert(rs && rt && rs.id !== rt.id, 'start and stairs in different rooms');
+    starts.add(run.player.x + ',' + run.player.y);
+    for (const f of run.floorItems) assert(m.tiles[f.y * 32 + f.x] !== DG.WALL);
+    for (const e of run.enemies) assert(m.tiles[e.y * 32 + e.x] !== DG.WALL && DG.roomAt(m, e.x, e.y).id !== rs.id);
+    if (seed === 1) { const L = SV.deserialize(SV.serialize(S)); eq(L.run.map.fixed, 'brick-01'); }
+    if (seed === 2) { goDown(S); assert(!S.run.map.fixed && S.run.map.w === D.MAP.w, 'floor 2 random'); }
+  }
+  assert(starts.size >= 10, 'start varies ' + starts.size);
 });
 console.log(`\n結果: ${passed} 成功 / ${failed} 失敗`);
 process.exit(failed ? 1 : 0);

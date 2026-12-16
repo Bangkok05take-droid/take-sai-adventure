@@ -288,5 +288,14 @@
     return dist;
   }
 
-  TS.Dungeon = { WALL, FLOOR, CORR, generate, freeTile, passable, roomAt, distances, randomRoomTile, same };
+  /* 固定マップ（D.FIXED_MAPS。ChatGPT 制作の完成背景と通れるマスのデータ）：地形はデータのまま。
+   * 始まりの場所・階段は今と同じく、別々の部屋の床から毎回ランダム（finishFloor）。map.fixed＝地図ID（描くときに背景の絵を使う） */
+  function generateFixed(id, floor, rng, opts) {
+    const F = D.FIXED_MAPS[id], w = F.w, h = F.h, tiles = new Array(w * h);
+    const code = { '#': WALL, '.': FLOOR, ',': CORR };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) tiles[y * w + x] = code[F.tiles[y][x]];
+    const rooms = F.rooms.map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h }));
+    return finishFloor(floor, rng, { w, h, tiles, rooms, fixed: id }, opts);
+  }
+  TS.Dungeon = { WALL, FLOOR, CORR, generate, generateFixed, freeTile, passable, roomAt, distances, randomRoomTile, same };
 })(globalThis.TS = globalThis.TS || {});
