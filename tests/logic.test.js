@@ -3016,7 +3016,7 @@ test('通常バラン戦：前室を足した版（D.BARAN_ROOM_EXT、確認用�
   assert(E.imgY + E.tile * E.h >= E.imgH && E.imgY + E.tile * (E.h - 1) < E.imgH, 'map height covers the extended picture');
   D.BARAN_ROOM_LAYOUT = 'BARAN_ROOM_EXT';
   try {
-    const S = toBossFloor(4, 2151), run = S.run, m = run.map, A = run.bossFight;   // 11月20日：帰還の祠をなくして乱数の流れが変わったので種を変更（この確認用の版は、種によって道具が広間に置かれることが以前からある）
+    const S = toBossFloor(4, 2152), run = S.run, m = run.map, A = run.bossFight;   // 11月20日：帰還の祠をなくして乱数の流れが変わったので種を変更（この確認用の版は、種によって道具が広間に置かれることが以前からある）。12月16日：1〜3階の固定マップで乱数の流れが変わったので 2151→2152
     eq(m.bg, 'BARAN_ROOM_EXT'); eq(m.w + 'x' + m.h, '19x40'); eq(run.player.x + ',' + run.player.y, '9,38');
     checkBottomEntry(run, 'baran ext');
     // 前室（5×3）・通路（3マス幅）・出口側（3マス幅）。その外は壁
@@ -4343,23 +4343,30 @@ test('変身中の大技（2026年11月30日）：ギガブレイク（竜魔神
   // 満腹度が足りない：使えない（ターンも満腹度も減らない）
   p.hunger = 9; const t1 = run.turn; const r3 = G.act(S, { type: 'bigMove', dir: 'up' }); assert(!r3.consumed && run.turn === t1 && p.hunger === 9, 'not enough hunger');
 });
-test('固定マップ（2026年12月16日）：地下1階は brick-01（地形はデータのまま。始まりと階段は別々の部屋の床から毎回ランダム）。2階からは今までどおり。保存しても固定マップのまま', () => {
-  const F = D.FIXED_MAPS['brick-01'], fs = require('fs');
-  assert(fs.existsSync(__dirname + '/../' + F.image), 'image');
+test('固定マップ（2026年12月16日）：1〜3階のレンガの回廊は brick-01〜06 から選ぶ（地形はデータのまま。始まりと階段は別々の部屋の床から毎回ランダム。1回の探索で同じ地図は使わない）。4階からは今までどおり。保存しても固定マップのまま', () => {
+  const fs = require('fs'), ids = D.FIXED_MAP_FLOORS[1], seen = new Set();
+  eq(ids.length, 6);
+  for (const id of ids) assert(fs.existsSync(__dirname + '/../' + D.FIXED_MAPS[id].image), 'image ' + id);
   const starts = new Set();
-  for (let seed = 1; seed <= 30; seed++) {
-    const S = newRun(seed), run = S.run, m = run.map;
-    eq(run.floor, 1); eq(m.fixed, 'brick-01'); eq(m.w, 32); eq(m.h, 24);
-    for (let y = 0; y < 24; y++) for (let x = 0; x < 32; x++) eq(m.tiles[y * 32 + x], { '#': DG.WALL, '.': DG.FLOOR, ',': DG.CORR }[F.tiles[y][x]]);
-    const rs = DG.roomAt(m, run.player.x, run.player.y), rt = DG.roomAt(m, run.stairs.x, run.stairs.y);
-    assert(rs && rt && rs.id !== rt.id, 'start and stairs in different rooms');
-    starts.add(run.player.x + ',' + run.player.y);
-    for (const f of run.floorItems) assert(m.tiles[f.y * 32 + f.x] !== DG.WALL);
-    for (const e of run.enemies) assert(m.tiles[e.y * 32 + e.x] !== DG.WALL && DG.roomAt(m, e.x, e.y).id !== rs.id);
-    if (seed === 1) { const L = SV.deserialize(SV.serialize(S)); eq(L.run.map.fixed, 'brick-01'); }
-    if (seed === 2) { goDown(S); assert(!S.run.map.fixed && S.run.map.w === D.MAP.w, 'floor 2 random'); }
+  for (let seed = 1; seed <= 40; seed++) {
+    const S = newRun(seed), used = [];
+    for (let fl = 1; fl <= 3; fl++) {
+      const run = S.run, m = run.map, F = D.FIXED_MAPS[m.fixed];
+      eq(run.floor, fl); assert(ids.includes(m.fixed), 'fixed ' + fl); eq(m.w, 32); eq(m.h, 24);
+      assert(!used.includes(m.fixed), 'no repeat'); used.push(m.fixed); seen.add(m.fixed);
+      for (let y = 0; y < 24; y++) for (let x = 0; x < 32; x++) eq(m.tiles[y * 32 + x], { '#': DG.WALL, '.': DG.FLOOR, ',': DG.CORR }[F.tiles[y][x]]);
+      const rs = DG.roomAt(m, run.player.x, run.player.y), rt = DG.roomAt(m, run.stairs.x, run.stairs.y);
+      assert(rs && rt && rs.id !== rt.id, 'start and stairs in different rooms');
+      if (fl === 1 && m.fixed === 'brick-01') starts.add(run.player.x + ',' + run.player.y);
+      for (const f of run.floorItems) assert(m.tiles[f.y * 32 + f.x] !== DG.WALL);
+      for (const e of run.enemies) assert(m.tiles[e.y * 32 + e.x] !== DG.WALL && DG.roomAt(m, e.x, e.y).id !== rs.id);
+      if (seed === 1 && fl === 2) { const L = SV.deserialize(SV.serialize(S)); eq(L.run.map.fixed, m.fixed); eq(L.run.fixedUsed.join(), used.join()); }
+      goDown(S);
+    }
+    if (seed <= 3) assert(!S.run.map.fixed && S.run.map.w === D.MAP.w, 'floor 4 random');
   }
-  assert(starts.size >= 10, 'start varies ' + starts.size);
+  eq(seen.size, 6);
+  assert(starts.size >= 3, 'start varies ' + starts.size);
 });
 console.log(`\n結果: ${passed} 成功 / ${failed} 失敗`);
 process.exit(failed ? 1 : 0);

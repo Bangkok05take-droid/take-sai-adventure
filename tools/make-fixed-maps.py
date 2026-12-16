@@ -18,7 +18,7 @@ if os.path.exists(out):
     s = open(out, encoding='utf-8').read(); i = s.find('// ---- 使う階')
     if i >= 0: keep = s[i:]
 if not keep:
-    keep = "// ---- 使う階（手で書く。ほかの階は今までどおり自動生成）\n  D.FIXED_MAP_FLOORS = { 1: ['brick-01'] };\n})(globalThis.TS = globalThis.TS || {});\n"
+    keep = "// ---- 使う階（手で書く。ほかの階は今までどおり自動生成）\n  D.FIXED_MAP_FLOORS = {};\n})(globalThis.TS = globalThis.TS || {});\n"
 with open(out, 'w', encoding='utf-8') as fp:
     fp.write('/* 固定マップ（2026年12月16日〜）：ChatGPT が作った完成背景（1枚の絵）と、通れるマスのデータ。tools/make-fixed-maps.py が作る（このファイルの上の部分は手で直さない）。\n'
              ' * tiles：# 壁（通れない）・. 部屋の床・, 通路の床。通れる・通れないはこれだけで決まる（絵からは作らない）。\n'
