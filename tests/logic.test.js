@@ -4343,7 +4343,7 @@ test('変身中の大技（2026年11月30日）：ギガブレイク（竜魔神
   // 満腹度が足りない：使えない（ターンも満腹度も減らない）
   p.hunger = 9; const t1 = run.turn; const r3 = G.act(S, { type: 'bigMove', dir: 'up' }); assert(!r3.consumed && run.turn === t1 && p.hunger === 9, 'not enough hunger');
 });
-test('固定マップ（2026年12月16日・17日）：1〜3階はレンガの回廊 brick-01〜06、4〜6階は木の根の遺跡 roots-01〜06、7〜10階は地下の遺跡 ruins-01〜05、11〜14階（ボスのいない章では15階も）は地下の遺跡の奥 ruins-deep-01〜06 から選ぶ（地形はデータのまま。始まりと階段は別々の部屋の床から毎回ランダム。1回の探索で同じ地図は使わない）。16〜20階は水没した古代都市 sunken-01〜06。ボスの階は今までどおり。保存しても固定マップのまま', () => {
+test('固定マップ（2026年12月16日・17日）：1〜3階はレンガの回廊 brick-01〜06、4〜6階は木の根の遺跡 roots-01〜06、7〜10階は地下の遺跡 ruins-01〜05、11〜14階（ボスのいない章では15階も）は地下の遺跡の奥 ruins-deep-01〜06 から選ぶ（地形はデータのまま。始まりと階段は別々の部屋の床から毎回ランダム。1回の探索で同じ地図は使わない）。16〜20階は水没した古代都市 sunken-01〜06、21〜25階は地底の古代神殿 crystal-01〜06。ボスの階は今までどおり。保存しても固定マップのまま', () => {
   const fs = require('fs'), seen = new Set();
   for (const fl of [1, 4]) eq(D.FIXED_MAP_FLOORS[fl].length, 6);
   eq(D.FIXED_MAP_FLOORS[7].length, 5); eq(D.FIXED_MAP_FLOORS[11].length, 6); eq(D.FIXED_MAP_FLOORS[15], D.FIXED_MAP_FLOORS[11]);
@@ -4387,6 +4387,24 @@ test('固定マップ（2026年12月16日・17日）：1〜3階はレンガの�
     eq(S.run.floor, 20); assert(G.F(S.run).boss && !S.run.map.fixed, 'boss floor 20 not fixed');
   }
   eq(seen2.size, 6);
+  // 第3章（ボスは25階）：20階はボスがいないので水没した古代都市、21〜24階は地底の古代神殿 crystal-01〜06。25階はボスの景観
+  eq(D.FIXED_MAP_FLOORS[21].length, 6); eq(D.FIXED_MAP_FLOORS[25], D.FIXED_MAP_FLOORS[21]);
+  const seen3 = new Set();
+  for (let seed = 1; seed <= 12; seed++) {
+    const S = G.newState(); S.village.story.chapter = 3; departWithScroll(S, 7000 + seed); const used = [];
+    for (let fl = 1; fl <= 24; fl++) {
+      const run = S.run, m = run.map, F = D.FIXED_MAPS[m.fixed];
+      eq(run.floor, fl); assert(F && D.FIXED_MAP_FLOORS[fl].includes(m.fixed), 'ch3 fixed ' + fl + ' ' + m.fixed);
+      if (fl >= 20) eq(F.theme, fl === 20 ? 'sunken' : 'crystal');
+      if (fl >= 21) { assert(!used.includes(m.fixed), 'no repeat'); used.push(m.fixed); seen3.add(m.fixed); }
+      for (let y = 0; y < 24; y++) for (let x = 0; x < 32; x++) eq(m.tiles[y * 32 + x], { '#': DG.WALL, '.': DG.FLOOR, ',': DG.CORR }[F.tiles[y][x]]);
+      const rs = DG.roomAt(m, run.player.x, run.player.y), rt = DG.roomAt(m, run.stairs.x, run.stairs.y);
+      assert(rs && rt && rs.id !== rt.id, 'start and stairs in different rooms');
+      goDown(S);
+    }
+    eq(S.run.floor, 25); assert(G.F(S.run).boss && !S.run.map.fixed, 'boss floor 25 not fixed');
+  }
+  eq(seen3.size, 6);
 });
 console.log(`\n結果: ${passed} 成功 / ${failed} 失敗`);
 process.exit(failed ? 1 : 0);
