@@ -2097,7 +2097,8 @@ test('隠しダンジョン：真大魔王バーン撃破後、30階の亀裂か
   assert(run.over || !S.run || S.run.over, 'returned');
   // 本編（真大魔王バーンを倒す前）の31階は、隠しダンジョンではない
   const M = toBossFloor(6, 980); defeatBoss(M); G.commitRescue(M); M.run.player.x = M.run.crack.x; M.run.player.y = M.run.crack.y; G.act(M, { type: 'descend' });
-  assert(M.run.floor === 31 && !M.run.hidden && !G.F(M.run).hidden && M.run.map.w === D.MAP.w, 'main 31F is not hidden');
+  assert(M.run.floor === 31 && !M.run.hidden && !G.F(M.run).hidden && M.run.map.w === (M.run.map.fixed ? D.FIXED_MAPS[M.run.map.fixed].w : D.MAP.w), 'main 31F is not hidden');   // 12月18日：本編の31・32階は大魔王の城の固定マップ
+  assert(D.FIXED_MAP_FLOORS[31].includes(M.run.map.fixed), 'main 31F uses a castle fixed map');
 });
 test('竜魔神バランの報酬：ドラゴニックオーラの盾だけ。持っていなければ出す（床に落ちたまま＝未回収は所有扱い）。2回目は重ならない', () => {
   const S = G.newState(), V = S.village; G.depart(S, 5); const run = S.run;
@@ -4343,7 +4344,7 @@ test('変身中の大技（2026年11月30日）：ギガブレイク（竜魔神
   // 満腹度が足りない：使えない（ターンも満腹度も減らない）
   p.hunger = 9; const t1 = run.turn; const r3 = G.act(S, { type: 'bigMove', dir: 'up' }); assert(!r3.consumed && run.turn === t1 && p.hunger === 9, 'not enough hunger');
 });
-test('固定マップ（2026年12月16日・17日）：1〜3階はレンガの回廊 brick-01〜06、4〜6階は木の根の遺跡 roots-01〜06、7〜10階は地下の遺跡 ruins-01〜05、11〜14階（ボスのいない章では15階も）は地下の遺跡の奥 ruins-deep-01〜06 から選ぶ（地形はデータのまま。始まりと階段は別々の部屋の床から毎回ランダム。1回の探索で同じ地図は使わない）。16〜20階は水没した古代都市 sunken-01〜06、21〜25階は地底の古代神殿 crystal-01〜06、26〜30階は封印の最深部 gold-01〜06。ボスの階は今までどおり。保存しても固定マップのまま', () => {
+test('固定マップ（2026年12月16日・17日）：1〜3階はレンガの回廊 brick-01〜06、4〜6階は木の根の遺跡 roots-01〜06、7〜10階は地下の遺跡 ruins-01〜05、11〜14階（ボスのいない章では15階も）は地下の遺跡の奥 ruins-deep-01〜06 から選ぶ（地形はデータのまま。始まりと階段は別々の部屋の床から毎回ランダム。1回の探索で同じ地図は使わない）。16〜20階は水没した古代都市 sunken-01〜06、21〜25階は地底の古代神殿 crystal-01〜06、26〜30階は封印の最深部 gold-01〜06、31〜32階（隠しダンジョンではないとき）は大魔王の城 demon-01〜06。ボスの階は今までどおり。保存しても固定マップのまま', () => {
   const fs = require('fs'), seen = new Set();
   for (const fl of [1, 4]) eq(D.FIXED_MAP_FLOORS[fl].length, 6);
   eq(D.FIXED_MAP_FLOORS[7].length, 5); eq(D.FIXED_MAP_FLOORS[11].length, 6); eq(D.FIXED_MAP_FLOORS[15], D.FIXED_MAP_FLOORS[11]);
@@ -4422,6 +4423,30 @@ test('固定マップ（2026年12月16日・17日）：1〜3階はレンガの�
     eq(S.run.floor, 30); assert(G.F(S.run).boss && !S.run.map.fixed, 'boss floor 30 not fixed');
   }
   eq(seen4.size, 6);
+  // 大魔王の城（12月18日）：30階の大魔王バーンを倒して時空の亀裂から入る31・32階は demon-01〜06。33階の真大魔王バーンは今までどおり。
+  // 隠しダンジョン（時空の狭間）の31〜34階は固定マップを使わない
+  eq(D.FIXED_MAP_FLOORS[31].length, 6); eq(D.FIXED_MAP_FLOORS[32], D.FIXED_MAP_FLOORS[31]);
+  const seen5 = new Set();
+  for (let seed = 1; seed <= 12; seed++) {
+    const S = clearedVillage(); assert(G.depart(S, 9800 + seed, { rematch: 'vearn' }).ok); const run = S.run, used = [];
+    while (run.floor < 30) goDown(S);
+    defeatBoss(S); run.player.x = run.crack.x; run.player.y = run.crack.y; G.act(S, { type: 'descend' });
+    for (let fl = 31; fl <= 32; fl++) {
+      const m = run.map, F = D.FIXED_MAPS[m.fixed];
+      eq(run.floor, fl); assert(!run.hidden && F && D.FIXED_MAP_FLOORS[fl].includes(m.fixed), 'castle fixed ' + fl + ' ' + m.fixed);
+      eq(F.theme, 'demon'); assert(!used.includes(m.fixed), 'no repeat'); used.push(m.fixed); seen5.add(m.fixed);
+      for (let y = 0; y < 24; y++) for (let x = 0; x < 32; x++) eq(m.tiles[y * 32 + x], { '#': DG.WALL, '.': DG.FLOOR, ',': DG.CORR }[F.tiles[y][x]]);
+      const rs = DG.roomAt(m, run.player.x, run.player.y), rt = DG.roomAt(m, run.stairs.x, run.stairs.y);
+      assert(rs && rt && rs.id !== rt.id, 'start and stairs in different rooms');
+      for (const e of run.enemies) assert(m.tiles[e.y * 32 + e.x] !== DG.WALL);
+      goDown(S);
+    }
+    eq(run.floor, 33); assert(G.F(run).boss && !run.map.fixed, 'true vearn floor not fixed');
+  }
+  assert(seen5.size >= 5, 'castle maps seen ' + seen5.size);
+  const H = toBossFloor(6, 978); defeatBoss(H); G.commitRescue(H); H.village.story.defeated.truevearn = true;
+  H.run.player.x = H.run.crack.x; H.run.player.y = H.run.crack.y; G.act(H, { type: 'descend' });
+  assert(H.run.hidden, 'into the hidden dungeon'); for (let fl = 31; fl <= 32; fl++) { eq(H.run.floor, fl); assert(!H.run.map.fixed, 'hidden dungeon not fixed ' + fl); goDown(H); }
 });
 console.log(`\n結果: ${passed} 成功 / ${failed} 失敗`);
 process.exit(failed ? 1 : 0);
