@@ -413,12 +413,13 @@
     // 33階・真大魔王バーン（版4）：正方形の決戦場だけ（前室・通路・最初に置く道具なし）。倒したあとに来ても同じ形。版3の35階は以前の形のまま
     const arenaOnly = throne && !throne30 && G.layoutOf(run) >= 4;
     const genOpts = { boss: !!Fdef.boss || throne, throne: throne30, arenaOnly, room, hidden: !!Fdef.hidden, returnPoint: !Fdef.hidden && !Fdef.boss && !throne && rpFloors.includes(floor) };
-    // 固定マップ（D.FIXED_MAP_FLOORS。いまは1〜3階のレンガの回廊 brick-01〜06）：ボス・隠しダンジョン・以前の版の探索には使わない。
+    // 固定マップ（D.FIXED_MAP_FLOORS。1〜32階）：ボス・以前の版の探索には使わない。隠しダンジョンの階は別の一覧（D.FIXED_MAP_HIDDEN。広い地図）。
     // 候補はこの階の乱数で選ぶ。同じ探索ですでに使った地図は避ける（run.fixedUsed。候補が尽きたら全部から）
-    const fixedAll = (D.FIXED_MAP_FLOORS && D.FIXED_MAP_FLOORS[floor] || []).filter((id) => D.FIXED_MAPS && D.FIXED_MAPS[id]);
+    const fixedList = Fdef.hidden ? D.FIXED_MAP_HIDDEN : D.FIXED_MAP_FLOORS;
+    const fixedAll = (fixedList && fixedList[floor] || []).filter((id) => D.FIXED_MAPS && D.FIXED_MAPS[id]);
     const fixedNew = fixedAll.filter((id) => !(run.fixedUsed || []).includes(id));
     const fixedIds = fixedNew.length ? fixedNew : fixedAll;
-    const fixedId = fixedIds.length && !genOpts.boss && !Fdef.hidden && ch !== 'legacy' ? fixedIds[R.int(rng, 0, fixedIds.length - 1)] : null;
+    const fixedId = fixedIds.length && !genOpts.boss && ch !== 'legacy' ? fixedIds[R.int(rng, 0, fixedIds.length - 1)] : null;
     if (fixedId) run.fixedUsed = (run.fixedUsed || []).concat(fixedId);
     const gen = fixedId ? DG.generateFixed(fixedId, floor, rng, genOpts) : DG.generate(floor, rng, genOpts);
     run.hazards = []; run.fog = 0; run.sense = 0;   // 気配察知は階を移ると切れる

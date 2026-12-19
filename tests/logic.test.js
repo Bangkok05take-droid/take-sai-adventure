@@ -4344,7 +4344,7 @@ test('変身中の大技（2026年11月30日）：ギガブレイク（竜魔神
   // 満腹度が足りない：使えない（ターンも満腹度も減らない）
   p.hunger = 9; const t1 = run.turn; const r3 = G.act(S, { type: 'bigMove', dir: 'up' }); assert(!r3.consumed && run.turn === t1 && p.hunger === 9, 'not enough hunger');
 });
-test('固定マップ（2026年12月16日・17日）：1〜3階はレンガの回廊 brick-01〜06、4〜6階は木の根の遺跡 roots-01〜06、7〜10階は地下の遺跡 ruins-01〜05、11〜14階（ボスのいない章では15階も）は地下の遺跡の奥 ruins-deep-01〜06 から選ぶ（地形はデータのまま。始まりと階段は別々の部屋の床から毎回ランダム。1回の探索で同じ地図は使わない）。16〜20階は水没した古代都市 sunken-01〜06、21〜25階は地底の古代神殿 crystal-01〜06、26〜30階は封印の最深部 gold-01〜06、31〜32階（隠しダンジョンではないとき）は大魔王の城 demon-01〜06。ボスの階は今までどおり。保存しても固定マップのまま', () => {
+test('固定マップ（2026年12月16日・17日）：1〜3階はレンガの回廊 brick-01〜06、4〜6階は木の根の遺跡 roots-01〜06、7〜10階は地下の遺跡 ruins-01〜05、11〜14階（ボスのいない章では15階も）は地下の遺跡の奥 ruins-deep-01〜06 から選ぶ（地形はデータのまま。始まりと階段は別々の部屋の床から毎回ランダム。1回の探索で同じ地図は使わない）。16〜20階は水没した古代都市 sunken-01〜06、21〜25階は地底の古代神殿 crystal-01〜06、26〜30階は封印の最深部 gold-01〜06、31〜32階（隠しダンジョンではないとき）は大魔王の城 demon-01〜06、隠しダンジョンの31〜34階は広い地図 hidden-01〜06。ボスの階は今までどおり。保存しても固定マップのまま', () => {
   const fs = require('fs'), seen = new Set();
   for (const fl of [1, 4]) eq(D.FIXED_MAP_FLOORS[fl].length, 6);
   eq(D.FIXED_MAP_FLOORS[7].length, 5); eq(D.FIXED_MAP_FLOORS[11].length, 6); eq(D.FIXED_MAP_FLOORS[15], D.FIXED_MAP_FLOORS[11]);
@@ -4424,7 +4424,6 @@ test('固定マップ（2026年12月16日・17日）：1〜3階はレンガの�
   }
   eq(seen4.size, 6);
   // 大魔王の城（12月18日）：30階の大魔王バーンを倒して時空の亀裂から入る31・32階は demon-01〜06。33階の真大魔王バーンは今までどおり。
-  // 隠しダンジョン（時空の狭間）の31〜34階は固定マップを使わない
   eq(D.FIXED_MAP_FLOORS[31].length, 6); eq(D.FIXED_MAP_FLOORS[32], D.FIXED_MAP_FLOORS[31]);
   const seen5 = new Set();
   for (let seed = 1; seed <= 12; seed++) {
@@ -4444,9 +4443,30 @@ test('固定マップ（2026年12月16日・17日）：1〜3階はレンガの�
     eq(run.floor, 33); assert(G.F(run).boss && !run.map.fixed, 'true vearn floor not fixed');
   }
   assert(seen5.size >= 5, 'castle maps seen ' + seen5.size);
-  const H = toBossFloor(6, 978); defeatBoss(H); G.commitRescue(H); H.village.story.defeated.truevearn = true;
-  H.run.player.x = H.run.crack.x; H.run.player.y = H.run.crack.y; G.act(H, { type: 'descend' });
-  assert(H.run.hidden, 'into the hidden dungeon'); for (let fl = 31; fl <= 32; fl++) { eq(H.run.floor, fl); assert(!H.run.map.fixed, 'hidden dungeon not fixed ' + fl); goDown(H); }
+  // 隠しダンジョン（時空の狭間。12月19日）：31〜34階は広い地図 hidden-01〜06（44×32マス・14〜16部屋）。35階の竜魔神バランは今までどおり
+  eq(Object.keys(D.FIXED_MAP_HIDDEN).join(','), '31,32,33,34');
+  for (const id of D.FIXED_MAP_HIDDEN[31]) { const F = D.FIXED_MAPS[id]; eq(F.w + 'x' + F.h, D.HIDDEN_MAP.w + 'x' + D.HIDDEN_MAP.h); assert(F.rooms.length >= 14 && F.rooms.length <= 16, id + ' rooms ' + F.rooms.length); }
+  const seen6 = new Set();
+  for (const seed of [978, 979, 980, 981]) {
+    const H = toBossFloor(6, seed); defeatBoss(H); G.commitRescue(H); H.village.story.defeated.truevearn = true;
+    H.run.player.x = H.run.crack.x; H.run.player.y = H.run.crack.y; G.act(H, { type: 'descend' });
+    if (!H.run.hidden) continue;
+    const run = H.run, used = [];
+    for (let fl = 31; fl <= 34; fl++) {
+      const m = run.map, F = D.FIXED_MAPS[m.fixed];
+      eq(run.floor, fl); assert(F && D.FIXED_MAP_HIDDEN[fl].includes(m.fixed), 'hidden fixed ' + fl + ' ' + m.fixed);
+      assert(!D.FIXED_MAP_FLOORS[fl] || !D.FIXED_MAP_FLOORS[fl].includes(m.fixed), 'not a castle map');
+      eq(m.w + 'x' + m.h, '44x32'); assert(!used.includes(m.fixed), 'no repeat'); used.push(m.fixed); seen6.add(m.fixed);
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 44; x++) eq(m.tiles[y * 44 + x], { '#': DG.WALL, '.': DG.FLOOR, ',': DG.CORR }[F.tiles[y][x]]);
+      const rs = DG.roomAt(m, run.player.x, run.player.y), rt = DG.roomAt(m, run.stairs.x, run.stairs.y);
+      assert(rs && rt && rs.id !== rt.id, 'start and stairs in different rooms');
+      for (const e of run.enemies) assert(m.tiles[e.y * 44 + e.x] !== DG.WALL);
+      assert(!run.returnPoint, 'no return shrine in the hidden dungeon');
+      goDown(H);
+    }
+    eq(run.floor, 35); assert(G.F(run).boss && !run.map.fixed, 'baran floor not fixed');
+  }
+  assert(seen6.size >= 4, 'hidden maps seen ' + seen6.size);
 });
 console.log(`\n結果: ${passed} 成功 / ${failed} 失敗`);
 process.exit(failed ? 1 : 0);
